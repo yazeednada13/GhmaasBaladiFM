@@ -53,3 +53,20 @@ All broadcast rules live in `GhmaasBaladi.Domain` as pure code with no I/O, so t
 
 ### Why "segments"
 A player does not ask "what is playing?" once; it receives a list of `(track, startsAt, endsAt, offsetAtStart)` segments for the next couple of hours and schedules them against the server clock. A track cut by closing time appears as two segments, the second starting at the next opening with the remaining offset. Two devices that ask at different moments receive identical segments (this is tested), which is what keeps every branch on the same song.
+
+## Persistence and API (Phases 2–3)
+- **PostgreSQL (Neon)** through EF Core 10: snake_case tables; broadcast programs stored as immutable jsonb snapshots; optimistic concurrency on `xmin`; migrations applied at startup (single instance).
+- **Layers:** Domain (rules, no dependencies) → Application (services, validation, `Result<T>`) → Infrastructure (EF Core, R2, audio parsing, Identity) → Api (controllers, SignalR, security). Errors leave as RFC 9457 problem details.
+- **Security:** ASP.NET Identity cookie (HttpOnly, Secure, SameSite=Strict), Admin and read-only Viewer roles, a custom-header CSRF check on every state change, rate limits on sign-in and public endpoints, lockout after 5 failures, CSP and other security headers, upload validation by content (not extension), audit log of every admin action.
+- **Storage:** Cloudflare R2 over the S3 API when configured (players download directly from the public bucket), local disk otherwise.
+
+## Player (Phase 4)
+`web/src/features/player/engine/SyncPlayer.ts`: clock sync, then a 200 ms loop that keeps the audio element at the timeline position (rate nudging under 600 ms of drift, seeking above it) and preloads the next track on a second element. SignalR `TimelineChanged` triggers an immediate refetch; polling every 60 s covers a dropped connection. Heartbeats feed the live monitor.
+
+## Main API endpoints (`/api/v1`)
+| Endpoint | Access |
+|---|---|
+| `GET /time`, `GET /stations/main/now`, `POST /heartbeat`, hub `/hubs/broadcast` | Public |
+| `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Public / signed in |
+| `GET /tracks`, `/playlists`, `/branches`, `/dashboard/live`, `/dashboard/audit`, `/stations/main/broadcast/{history,hours}` | Admin, Viewer |
+| `POST /tracks` (upload), `PUT/DELETE` on playlists and branches, `PUT /playlists/{id}/items`, `POST /stations/main/broadcast/{publish,skip,pause,resume}`, `PUT …/hours` | Admin |

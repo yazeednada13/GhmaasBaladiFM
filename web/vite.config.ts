@@ -18,7 +18,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    // No public source maps in production.
+    sourcemap: false,
     target: 'es2022',
   },
   test: {

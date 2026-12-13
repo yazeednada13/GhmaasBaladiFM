@@ -65,6 +65,7 @@ internal static partial class HostingExtensions
         }
 
         app.UseStatusCodePages();
+        app.Use(SecurityHeaders(app.Environment.IsDevelopment()));
         app.UseSerilogRequestLogging(options =>
         {
             // Keep the keep-alive pinger and player polling out of the request log.
@@ -150,6 +151,29 @@ internal static partial class HostingExtensions
             OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable",
         });
     }
+
+    /// <summary>
+    /// Browser hardening. The CSP allows only this origin for scripts, plus HTTPS audio (the R2 bucket) and the
+    /// same-host WebSocket. Inline style attributes are allowed for dynamic widths (progress bar). Development
+    /// skips the CSP so the Scalar API explorer and Vite tooling work.
+    /// </summary>
+    private static Func<HttpContext, RequestDelegate, Task> SecurityHeaders(bool development) => (context, next) =>
+    {
+        var headers = context.Response.Headers;
+        headers.XContentTypeOptions = "nosniff";
+        headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+        headers.XFrameOptions = "DENY";
+        if (!development)
+        {
+            headers.ContentSecurityPolicy =
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+                $"media-src 'self' https: data:; connect-src 'self' wss://{context.Request.Host}; font-src 'self'; " +
+                "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+        }
+
+        return next(context);
+    };
 
     private static readonly string[] ServerRoutePrefixes = ["api", "hubs", "health", "openapi", "media"];
 
