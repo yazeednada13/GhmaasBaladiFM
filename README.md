@@ -2,10 +2,12 @@
 
 A centrally controlled online radio for the Ghmaas Baladi restaurant branches: **one broadcast, the same song at the same moment in every branch**, managed from a single admin console.
 
-> Prototype prepared for the CDR Group technical assessment. Status: **Phase 0 (foundations)**. See the roadmap below.
+> Prototype prepared for the CDR Group technical assessment. Status: **Phase 1 (domain model and broadcast timeline)**. See the roadmap below.
 
 ## Live demo
-_Public URL, demo login and the two-device sync test are added here after the first deployment._
+**https://ghmaas-baladi-fm.onrender.com** (Render free tier, Frankfurt).
+
+The player, demo login and two-device sync test arrive with Phases 4–5. The free instance sleeps after 15 minutes without traffic, so the first request after a quiet period can take about a minute.
 
 ## How it works (summary)
 - **One authoritative broadcast timeline** per station, computed by the ASP.NET Core API.
@@ -51,8 +53,8 @@ cd web && npm test
 ```
 
 ## Roadmap
-0. Foundations and first deploy ← **current**
-1. Domain: broadcast timeline
+0. Foundations and first deploy ✓
+1. Domain: broadcast timeline ← **current**
 2. Persistence and API
 3. Storage and content
 4. Synchronized player

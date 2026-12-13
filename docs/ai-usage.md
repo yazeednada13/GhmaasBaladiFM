@@ -32,3 +32,13 @@ Result: the free-platform comparison and cost guardrails → [ADR-002](decisions
 > "Approved — implement in phases, verify each phase before moving on."
 
 Result: repository structure, .NET 10 solution skeleton (health endpoints, SPA hosting), React + Vite + Tailwind frontend, multi-stage Dockerfile, GitHub Actions CI with a container smoke test.
+
+### 5. First deployment
+> "make it" · "yes deploy it"
+
+Result: the Render web service (Docker, Frankfurt, free plan, health check `/health/live`, deploy only after CI passes) was configured through the browser and deployed. The live URL was then checked for the SPA, health endpoints, ProblemDetails 404s and compressed assets. The developer signed in to each service themselves; the AI never handled credentials.
+
+### 6. Phase 1: domain and broadcast timeline
+> "Start Phase 1"
+
+Result: the domain model and the broadcast timeline rules (publish at the track boundary, skip, pause/resume, operating hours across midnight and DST), with 102 unit tests including a randomized property check over 2,000 instants. To check that the tests really guard the logic, two deliberate bugs were introduced into the timeline code. The tests caught both (6 and 5 failures), and the code was then restored.

@@ -37,6 +37,9 @@ dotnet_naming_style.underscore_camel.capitalization = camel_case
 dotnet_diagnostic.CA2007.severity = none
 dotnet_diagnostic.CA1848.severity = suggestion
 
+# C#-only solution: Visual Basic keyword clashes (e.g. a type named Error) do not apply.
+dotnet_diagnostic.CA1716.severity = none
+
 [*.{json,yml,yaml}]
 indent_size = 2
 
