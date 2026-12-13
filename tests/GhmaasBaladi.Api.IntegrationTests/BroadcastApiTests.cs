@@ -42,6 +42,12 @@ public sealed class BroadcastApiTests(ApiFactory factory) : IClassFixture<ApiFac
         response.Headers.CacheControl!.NoStore.ShouldBeTrue();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
         body.GetProperty("status").GetString().ShouldBeOneOf("notStarted", "onAir", "paused");
+
+        // The bundled library is on air at startup and its audio is downloadable.
+        var audioUrl = body.GetProperty("current").GetProperty("track").GetProperty("audioUrl").GetString();
+        using var audio = await client.GetAsync(audioUrl, Ct);
+        audio.StatusCode.ShouldBe(HttpStatusCode.OK);
+        audio.Content.Headers.ContentType!.MediaType.ShouldBe("audio/mpeg");
     }
 
     [Fact]

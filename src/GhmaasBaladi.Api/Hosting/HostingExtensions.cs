@@ -78,6 +78,9 @@ internal static partial class HostingExtensions
 
         UseLocalMedia(app);
 
+        // Routing explicitly after the media file server: otherwise endpoint routing runs first and the /media
+        // catch-all 404 endpoint would win over real audio files.
+        app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseRateLimiter();
