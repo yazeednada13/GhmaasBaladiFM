@@ -62,6 +62,12 @@ public sealed class BroadcastApiTests(ApiFactory factory) : IClassFixture<ApiFac
         (await anonymous.PostAsJsonAsync("/api/v1/playlists", new { name = "x" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await viewer.GetAsync("/api/v1/playlists", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await viewer.PostAsJsonAsync("/api/v1/playlists", new { name = "x" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        (await anonymous.GetAsync("/api/v1/stations/main/broadcast/hours", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await anonymous.GetAsync("/api/v1/stations/main/broadcast/history", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await anonymous.GetAsync("/api/v1/dashboard/live", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await anonymous.PostAsync("/api/v1/stations/main/broadcast/skip", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await viewer.PostAsync("/api/v1/stations/main/broadcast/skip", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]
