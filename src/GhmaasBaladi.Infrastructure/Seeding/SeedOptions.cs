@@ -1,0 +1,40 @@
+namespace GhmaasBaladi.Infrastructure.Seeding;
+
+public sealed class DatabaseOptions
+{
+    public const string SectionName = "Database";
+
+    /// <summary>Apply EF migrations at startup (safe here: the app runs as a single instance).</summary>
+    public bool RunMigrationsOnStartup { get; set; }
+}
+
+public sealed class SeedOptions
+{
+    public const string SectionName = "Seed";
+
+    public SeedUser Admin { get; set; } = new();
+
+    public SeedUser Viewer { get; set; } = new();
+
+    public string StationName { get; set; } = "غماس بلدي FM";
+
+    public string StationSlug { get; set; } = "main";
+
+    public string TimeZoneId { get; set; } = "Asia/Amman";
+
+    /// <summary>Daily opening time (local), HH:mm.</summary>
+    public string Opens { get; set; } = "08:00";
+
+    /// <summary>Daily closing time (local), HH:mm; 00:00 means midnight.</summary>
+    public string Closes { get; set; } = "00:00";
+}
+
+/// <summary>A user created at startup if missing. Without a password nothing is created.</summary>
+public sealed class SeedUser
+{
+    public string? Email { get; set; }
+
+    public string? Password { get; set; }
+
+    public string? DisplayName { get; set; }
+}

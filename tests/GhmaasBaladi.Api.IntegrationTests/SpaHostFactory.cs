@@ -18,7 +18,12 @@ public sealed class SpaHostFactory : WebApplicationFactory<Program>
         File.WriteAllText(Path.Combine(_webRoot, "index.html"), $"<!doctype html><html>{ShellMarker}</html>");
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseWebRoot(_webRoot);
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseWebRoot(_webRoot);
+        // No database: the shell and liveness must work even before one is configured.
+        builder.UseSetting("ConnectionStrings:Database", string.Empty);
+    }
 
     protected override void Dispose(bool disposing)
     {

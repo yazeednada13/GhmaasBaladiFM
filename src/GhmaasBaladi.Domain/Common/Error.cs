@@ -14,9 +14,15 @@ public enum ErrorKind
 /// </summary>
 public sealed record Error(string Code, string Message, ErrorKind Kind = ErrorKind.Validation)
 {
+    /// <summary>Per-field messages for validation failures (field name → messages).</summary>
+    public IReadOnlyDictionary<string, string[]>? Fields { get; init; }
+
     public static Error Validation(string code, string message) => new(code, message, ErrorKind.Validation);
 
     public static Error NotFound(string code, string message) => new(code, message, ErrorKind.NotFound);
 
     public static Error Conflict(string code, string message) => new(code, message, ErrorKind.Conflict);
+
+    public static Error InvalidFields(IReadOnlyDictionary<string, string[]> fields) =>
+        new("validation.failed", "One or more fields are invalid.", ErrorKind.Validation) { Fields = fields };
 }

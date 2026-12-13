@@ -44,3 +44,6 @@ src/GhmaasBaladi.Api/wwwroot/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Locally stored audio (development fallback for object storage)
+**/data/media/

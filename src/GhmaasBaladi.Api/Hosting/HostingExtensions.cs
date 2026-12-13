@@ -1,23 +1,33 @@
+using GhmaasBaladi.Api.Http;
+using GhmaasBaladi.Api.Realtime;
+using GhmaasBaladi.Application;
+using GhmaasBaladi.Application.Abstractions;
+using GhmaasBaladi.Infrastructure;
+using GhmaasBaladi.Infrastructure.Persistence;
+using GhmaasBaladi.Infrastructure.Seeding;
+using GhmaasBaladi.Infrastructure.Storage;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.FileProviders;
 using Scalar.AspNetCore;
 using Serilog;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace GhmaasBaladi.Api.Hosting;
 
 /// <summary>
-/// Cross-cutting web host configuration: proxy headers, problem details, OpenAPI,
-/// health checks and SPA hosting. Feature registrations live in their own modules.
+/// Web host composition: proxy headers, problem details, security, API, real-time hub, health checks and SPA hosting.
 /// </summary>
-internal static class HostingExtensions
+internal static partial class HostingExtensions
 {
     public const string LivenessPath = "/health/live";
     public const string ReadinessPath = "/health/ready";
     private const string ReadyTag = "ready";
 
-    public static IServiceCollection AddApiHosting(this IServiceCollection services, IConfiguration configuration)
+    public static WebApplicationBuilder AddApiHosting(this WebApplicationBuilder builder)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(builder);
+        var services = builder.Services;
 
         // Render terminates TLS at its proxy; trust the forwarded scheme/IP so redirects, cookies and
         // HSTS behave correctly. The proxy address is not fixed, so known networks are cleared.
@@ -30,15 +40,22 @@ internal static class HostingExtensions
 
         services.AddProblemDetails();
         services.AddOpenApi();
-
-        // Readiness checks (database, storage) are registered by their modules with the "ready" tag.
         services.AddHealthChecks();
 
-        return services;
+        services.AddControllers(options => options.Filters.Add<RequireCsrfHeaderFilter>());
+        services.AddSignalR(options => options.MaximumReceiveMessageSize = 8 * 1024);
+
+        services.AddApplication();
+        services.AddInfrastructure(builder.Configuration, builder.Environment);
+        services.AddApiSecurity(builder.Environment);
+        services.AddSingleton<IBroadcastNotifier, SignalRBroadcastNotifier>();
+
+        return builder;
     }
 
     public static WebApplication UseApiHosting(this WebApplication app)
     {
+        ArgumentNullException.ThrowIfNull(app);
         app.UseForwardedHeaders();
 
         if (!app.Environment.IsDevelopment())
@@ -50,12 +67,19 @@ internal static class HostingExtensions
         app.UseStatusCodePages();
         app.UseSerilogRequestLogging(options =>
         {
-            // Keep the keep-alive pinger out of the request log.
+            // Keep the keep-alive pinger and player polling out of the request log.
             options.GetLevel = (context, _, ex) =>
-                ex is null && context.Request.Path.StartsWithSegments("/health", StringComparison.Ordinal)
+                ex is null && (context.Request.Path.StartsWithSegments("/health", StringComparison.Ordinal)
+                    || context.Request.Path.StartsWithSegments("/api/v1/time", StringComparison.Ordinal))
                     ? Serilog.Events.LogEventLevel.Verbose
                     : Serilog.Events.LogEventLevel.Information;
         });
+
+        UseLocalMedia(app);
+
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.UseRateLimiter();
 
         app.MapOpenApi();
         if (app.Environment.IsDevelopment())
@@ -67,6 +91,9 @@ internal static class HostingExtensions
         app.MapHealthChecks(LivenessPath, new HealthCheckOptions { Predicate = _ => false });
         // Readiness: dependencies (database, storage) are reachable.
         app.MapHealthChecks(ReadinessPath, new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) });
+
+        app.MapControllers();
+        app.MapHub<BroadcastHub>(BroadcastHub.Path);
 
         // The React SPA is built into wwwroot at image build time (fingerprinted, pre-compressed).
         app.MapStaticAssets();
@@ -85,5 +112,50 @@ internal static class HostingExtensions
         return app;
     }
 
-    private static readonly string[] ServerRoutePrefixes = ["api", "hubs", "health", "openapi"];
+    /// <summary>Migrates and seeds the database. Without a connection string the app still serves the SPA.</summary>
+    public static async Task InitializeDatabaseAsync(this WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+        if (PostgresConnectionString.Normalize(app.Configuration.GetConnectionString("Database")) is null)
+        {
+            LogNoDatabase(logger);
+            return;
+        }
+
+        try
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(app.Lifetime.ApplicationStopping);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Keep serving: readiness reports the database as unhealthy and the next restart retries.
+            LogInitFailed(logger, ex);
+        }
+    }
+
+    /// <summary>Serves locally stored audio (development, or until object storage is configured).</summary>
+    private static void UseLocalMedia(WebApplication app)
+    {
+        var storage = app.Services.GetRequiredService<LocalAudioStorage>();
+        var requestPath = app.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>()?.Local.RequestPath ?? "/media";
+        Directory.CreateDirectory(storage.RootPath);
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new PhysicalFileProvider(storage.RootPath),
+            RequestPath = requestPath,
+            ServeUnknownFileTypes = false,
+            // Keys are unique per upload, so a file never changes: cache it forever.
+            OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable",
+        });
+    }
+
+    private static readonly string[] ServerRoutePrefixes = ["api", "hubs", "health", "openapi", "media"];
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No database connection string (ConnectionStrings__Database); the API will not work until one is set")]
+    private static partial void LogNoDatabase(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Database initialization failed; the API is degraded until the database is reachable")]
+    private static partial void LogInitFailed(ILogger logger, Exception exception);
 }

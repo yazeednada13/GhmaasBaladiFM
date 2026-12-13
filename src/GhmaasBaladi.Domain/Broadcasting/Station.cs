@@ -61,11 +61,14 @@ public sealed partial class Station : Entity
 
     public TimeSpan? ResumeOffset { get; private set; }
 
-    public IReadOnlyList<BroadcastProgram> Programs => _programs;
+    /// <summary>The loaded programs in history order. Persistence may load only the recent ones, in any order.</summary>
+    public IReadOnlyList<BroadcastProgram> Programs => [.. _programs.OrderBy(p => p.Sequence)];
 
     public TimeZoneInfo TimeZone => _timeZone ??= TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
 
-    public StationTimeline Timeline => new(_programs, Schedule, TimeZone);
+    public StationTimeline Timeline => new(Programs, Schedule, TimeZone);
+
+    private BroadcastProgram? Latest => _programs.Count == 0 ? null : _programs.MaxBy(p => p.Sequence);
 
     public static Result<Station> Create(string name, string slug, string timeZoneId, OperatingSchedule schedule)
     {
@@ -148,7 +151,7 @@ public sealed partial class Station : Entity
             return BroadcastErrors.Paused;
         }
 
-        var pending = _programs.LastOrDefault(p => p.AnchorUtc > now);
+        var pending = Pending(now);
         BroadcastProgram next;
         if (pending is not null)
         {
@@ -178,7 +181,7 @@ public sealed partial class Station : Entity
             return BroadcastErrors.AlreadyPaused;
         }
 
-        var pending = _programs.LastOrDefault(p => p.AnchorUtc > now);
+        var pending = Pending(now);
         var current = Timeline.ProgramAt(now);
         if (current is null && pending is null)
         {
@@ -216,7 +219,7 @@ public sealed partial class Station : Entity
             return BroadcastErrors.NotPaused;
         }
 
-        var source = _programs[^1];
+        var source = Latest!;
         var position = new ProgramPosition(ResumeIndex ?? 0, ResumeOffset ?? TimeSpan.Zero);
         var resumed = source.Reanchor(now, position, ProgramChangeReason.Resume, now);
         Append(resumed);
@@ -240,7 +243,7 @@ public sealed partial class Station : Entity
             return BroadcastErrors.NeverOpen;
         }
 
-        var pending = _programs.LastOrDefault(p => p.AnchorUtc > now);
+        var pending = Pending(now);
         DiscardPending(now);
 
         if (!IsPaused && Timeline.ProgramAt(now) is { } current && Timeline.PositionAt(now) is { } position)
@@ -279,9 +282,12 @@ public sealed partial class Station : Entity
 
     private void Append(BroadcastProgram program)
     {
-        program.AssignSequence(_programs.Count == 0 ? 1 : _programs[^1].Sequence + 1);
+        program.AssignSequence((Latest?.Sequence ?? 0) + 1);
         _programs.Add(program);
     }
+
+    private BroadcastProgram? Pending(DateTimeOffset now) =>
+        _programs.Where(p => p.AnchorUtc > now).MaxBy(p => p.Sequence);
 
     /// <summary>Drops programs that have not started yet; they never aired, so no history is lost.</summary>
     private void DiscardPending(DateTimeOffset now) => _programs.RemoveAll(p => p.AnchorUtc > now);
