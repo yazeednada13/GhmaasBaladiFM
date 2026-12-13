@@ -134,6 +134,8 @@ internal sealed class FakeStorage : IAudioStorage
     public Task DeleteAsync(string storageKey, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<bool> IsReachableAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<bool> ExistsAsync(string storageKey, CancellationToken cancellationToken) => Task.FromResult(true);
 }
 
 internal sealed class FakeNotifier : IBroadcastNotifier

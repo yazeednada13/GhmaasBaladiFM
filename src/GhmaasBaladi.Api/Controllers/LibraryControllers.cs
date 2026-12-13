@@ -10,8 +10,45 @@ namespace GhmaasBaladi.Api.Controllers;
 
 [Route("api/v1/tracks")]
 [Authorize(Policies.Console)]
-public sealed class TracksController(TrackService tracks) : ApiControllerBase
+public sealed class TracksController(TrackService tracks, TrackUploadService uploads) : ApiControllerBase
 {
+    /// <summary>Upload form fields. The file's bytes decide its type; the duration is measured on the server.</summary>
+    public sealed class UploadForm
+    {
+        public IFormFile? File { get; set; }
+
+        public string? Title { get; set; }
+
+        public string? Artist { get; set; }
+
+        public string LicenseSource { get; set; } = string.Empty;
+
+        public string? LicenseUrl { get; set; }
+    }
+
+    [HttpPost]
+    [Authorize(Policies.Admin)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(TrackUploadService.MaxUploadBytes + (1024 * 1024))]
+    [RequestFormLimits(MultipartBodyLengthLimit = TrackUploadService.MaxUploadBytes + (1024 * 1024))]
+    [ProducesResponseType<TrackDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Upload([FromForm] UploadForm form, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        if (form.File is null || form.File.Length == 0)
+        {
+            return this.Problem(Domain.Common.Error.InvalidFields(new Dictionary<string, string[]> { ["file"] = ["Choose an audio file."] }));
+        }
+
+        await using var stream = form.File.OpenReadStream();
+        var result = await uploads.UploadAsync(
+            new UploadTrackRequest(stream, form.File.FileName, form.Title, form.Artist, form.LicenseSource, form.LicenseUrl),
+            Actor,
+            cancellationToken);
+        return result.ToHttp(this, dto => CreatedAtAction(nameof(Get), new { id = dto.Id }, dto));
+    }
+
     [HttpGet]
     [ProducesResponseType<PagedResult<TrackDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List([FromQuery] TrackListRequest request, CancellationToken cancellationToken) =>

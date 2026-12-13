@@ -4,8 +4,11 @@ public sealed class StorageOptions
 {
     public const string SectionName = "Storage";
 
-    /// <summary><c>local</c> (development, or until R2 is configured) or <c>r2</c>.</summary>
-    public string Provider { get; set; } = "local";
+    /// <summary>
+    /// <c>auto</c> (default: R2 when its settings are complete, otherwise local disk), <c>r2</c> (fail fast if
+    /// incomplete) or <c>local</c>.
+    /// </summary>
+    public string Provider { get; set; } = "auto";
 
     public LocalStorageOptions Local { get; set; } = new();
 }

@@ -35,6 +35,9 @@ public sealed class LocalAudioStorage(string rootPath, string requestPath) : IAu
         return Task.CompletedTask;
     }
 
+    public Task<bool> ExistsAsync(string storageKey, CancellationToken cancellationToken) =>
+        Task.FromResult(File.Exists(Resolve(storageKey)));
+
     public Task<bool> IsReachableAsync(CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(RootPath);
