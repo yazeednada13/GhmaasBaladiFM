@@ -3,9 +3,12 @@
 
 const CREAM = 'var(--color-kofiyeh-cream)'
 const RED = 'var(--color-shemagh-red)'
-const ROSE = 'var(--color-petra-rose)'
 const BLACK = 'var(--color-thobe-black)'
 const GREEN = 'var(--color-flag-green)'
+// Landmarks are themed by the parent: set --lm-main / --lm-accent / --lm-hole (defaults suit a dark background).
+const LM_MAIN = 'var(--lm-main, var(--color-kofiyeh-cream))'
+const LM_ACCENT = 'var(--lm-accent, var(--color-petra-rose))'
+const LM_HOLE = 'var(--lm-hole, var(--color-thobe-black))'
 
 /** Houses on Amman's hills, the Citadel, Petra's Treasury, Jerash's arch, Wadi Rum and the Aqaba flagpole. */
 export function Landmarks({ className = '' }: { className?: string }) {
@@ -19,30 +22,30 @@ export function Landmarks({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 1200 220" className={className} role="img" aria-label="معالم من الأردن: جبال عمّان، القلعة، البترا، جرش، وادي رم والعقبة" preserveAspectRatio="xMidYMax meet">
       {/* Amman: white houses climbing the hills */}
-      <path d="M0 220 Q70 105 140 140 Q205 95 280 220Z" fill={CREAM} opacity=".12" />
+      <path d="M0 220 Q70 105 140 140 Q205 95 280 220Z" fill={LM_MAIN} opacity=".12" />
       {houses.map((h) => (
         <g key={h.x}>
-          <rect x={h.x} y={h.y} width="10" height={h.h} fill={CREAM} opacity=".85" />
-          <rect x={h.x + 3} y={h.y + 4} width="3" height="3" fill={BLACK} opacity=".7" />
+          <rect x={h.x} y={h.y} width="10" height={h.h} fill={LM_MAIN} opacity=".85" />
+          <rect x={h.x + 3} y={h.y + 4} width="3" height="3" fill={LM_HOLE} opacity=".7" />
         </g>
       ))}
       {houses.map((h) => (
-        <rect key={`base-${h.x}`} x={h.x} y={h.y + h.h} width="10" height={220 - h.y - h.h} fill={CREAM} opacity=".18" />
+        <rect key={`base-${h.x}`} x={h.x} y={h.y + h.h} width="10" height={220 - h.y - h.h} fill={LM_MAIN} opacity=".18" />
       ))}
 
       {/* Amman Citadel: the two standing columns of the Temple of Hercules */}
-      <rect x="282" y="205" width="104" height="15" fill={CREAM} opacity=".5" />
-      <rect x="294" y="64" width="76" height="10" fill={CREAM} />
+      <rect x="282" y="205" width="104" height="15" fill={LM_MAIN} opacity=".5" />
+      <rect x="294" y="64" width="76" height="10" fill={LM_MAIN} />
       {[300, 344].map((x) => (
-        <g key={x} fill={CREAM}>
+        <g key={x} fill={LM_MAIN}>
           <rect x={x - 4} y="74" width="24" height="8" />
           <rect x={x} y="82" width="16" height="123" />
         </g>
       ))}
 
       {/* Petra: the Treasury carved into rose rock */}
-      <path d="M455 220 L466 58 Q520 26 592 38 Q664 24 708 66 L724 220Z" fill={ROSE} opacity=".45" />
-      <g fill={CREAM}>
+      <path d="M455 220 L466 58 Q520 26 592 38 Q664 24 708 66 L724 220Z" fill={LM_ACCENT} opacity=".45" />
+      <g fill={LM_MAIN}>
         <rect x="520" y="140" width="150" height="80" />
         <polygon points="512,140 595,110 678,140" />
         <rect x="524" y="70" width="40" height="42" />
@@ -53,7 +56,7 @@ export function Landmarks({ className = '' }: { className?: string }) {
         <polygon points="575,64 595,44 615,64" />
         <circle cx="595" cy="39" r="5" />
       </g>
-      <g fill={ROSE} opacity=".8">
+      <g fill={LM_ACCENT} opacity=".8">
         {[531, 553, 627, 649].map((x) => (
           <rect key={x} x={x} y="150" width="6" height="70" />
         ))}
@@ -61,27 +64,27 @@ export function Landmarks({ className = '' }: { className?: string }) {
       </g>
 
       {/* Jerash: Hadrian's Arch */}
-      <rect x="754" y="104" width="152" height="9" fill={CREAM} />
-      <rect x="760" y="113" width="140" height="107" fill={CREAM} />
-      <g fill={BLACK}>
+      <rect x="754" y="104" width="152" height="9" fill={LM_MAIN} />
+      <rect x="760" y="113" width="140" height="107" fill={LM_MAIN} />
+      <g fill={LM_HOLE}>
         <path d="M814 220 V160 A16 16 0 0 1 846 160 V220Z" />
         <path d="M776 220 V182 A10 10 0 0 1 796 182 V220Z" />
         <path d="M864 220 V182 A10 10 0 0 1 884 182 V220Z" />
       </g>
 
       {/* Wadi Rum: sandstone mesas */}
-      <polygon points="920,220 934,128 962,118 990,132 1004,220" fill={ROSE} />
-      <polygon points="978,220 998,150 1040,138 1072,154 1090,220" fill={ROSE} opacity=".75" />
+      <polygon points="920,220 934,128 962,118 990,132 1004,220" fill={LM_ACCENT} />
+      <polygon points="978,220 998,150 1040,138 1072,154 1090,220" fill={LM_ACCENT} opacity=".75" />
 
       {/* Aqaba: the sea and the flagpole */}
-      <path d="M1096 214 q12 -8 24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke={CREAM} strokeWidth="3" opacity=".5" />
-      <rect x="1148" y="26" width="4" height="190" fill={CREAM} />
+      <path d="M1096 214 q12 -8 24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke={LM_MAIN} strokeWidth="3" opacity=".5" />
+      <rect x="1148" y="26" width="4" height="190" fill={LM_MAIN} />
       <g transform="translate(1152 30)">
-        <rect width="46" height="9" fill={BLACK} stroke={CREAM} strokeWidth=".8" />
-        <rect y="9" width="46" height="9" fill={CREAM} />
+        <rect width="46" height="9" fill="#000" />
+        <rect y="9" width="46" height="9" fill="#fff" />
         <rect y="18" width="46" height="9" fill={GREEN} />
         <polygon points="0,0 22,13.5 0,27" fill={RED} />
-        <circle cx="7" cy="13.5" r="2.2" fill={CREAM} />
+        <circle cx="7" cy="13.5" r="2.2" fill="#fff" />
       </g>
     </svg>
   )

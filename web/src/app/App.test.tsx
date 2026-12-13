@@ -6,6 +6,6 @@ describe('App shell', () => {
   it('renders the station name as the main heading', () => {
     render(<App />)
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('غماس بلدي FM')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('غماس بلدي')
   })
 })

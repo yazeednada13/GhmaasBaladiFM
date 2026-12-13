@@ -15,6 +15,14 @@
   --color-flag-green: #007a3d;
   --color-brass: #c9a227;
   --color-sand: #e8dcc6;
+  /* From the Ghmaas menu: paper, Arabic coffee, sadu gold, Amman stone. */
+  --color-paper: #f3e9d7;
+  --color-coffee: #1e1611;
+  --color-coffee-light: #2b2019;
+  --color-ink: #2a1f18;
+  --color-sadu: #c68b2c;
+  --color-stone: #8c6a4f;
+  --color-radio-red: #9e0c23;
 
   --font-arabic: 'IBM Plex Sans Arabic', system-ui, sans-serif;
   --font-display: 'Marhey', 'IBM Plex Sans Arabic', system-ui, sans-serif;
@@ -35,6 +43,29 @@ html {
 .bg-shemagh {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23c8102e' stroke-width='1.4'%3E%3Cpath d='M0 14h28M14 0v28'/%3E%3Cpath d='M14 9l5 5-5 5-5-5z' fill='%23c8102e'/%3E%3C/g%3E%3Cg fill='%23c8102e'%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='28' cy='0' r='2'/%3E%3Ccircle cx='0' cy='28' r='2'/%3E%3Ccircle cx='28' cy='28' r='2'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 28px 28px;
+}
+
+/* Shemagh weave in cream, for red surfaces. */
+.bg-shemagh-cream {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23f3e9d7' stroke-width='1.4'%3E%3Cpath d='M0 14h28M14 0v28'/%3E%3Cpath d='M14 9l5 5-5 5-5-5z' fill='%23f3e9d7'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 28px 28px;
+}
+
+/* Paper texture for the cream sections: fine fibres, like the printed menu. */
+.bg-paper-texture {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgb(198 139 44 / 0.1), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgb(200 16 46 / 0.07), transparent 45%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+}
+
+/* Jordan flag as a thin stripe: black, white, green with the red chevron. */
+.flag-stripe {
+  height: 8px;
+  background:
+    linear-gradient(90deg, var(--color-shemagh-red) 0 6%, transparent 6%),
+    linear-gradient(#000 0 33.3%, #fff 33.3% 66.6%, var(--color-flag-green) 66.6%);
 }
 
 /* Sadu-style band of triangles and diamonds, like the woven pattern behind the Ghmaas Baladi menu. */
@@ -81,6 +112,76 @@ html {
 }
 
 /* ---------- Motion (every animation is disabled for prefers-reduced-motion) ---------- */
+
+@keyframes thump {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.035);
+  }
+  40% {
+    transform: scale(1.01);
+  }
+}
+@keyframes flag-wave {
+  0%,
+  100% {
+    transform: skewY(0deg) scaleX(1);
+  }
+  50% {
+    transform: skewY(-4deg) scaleX(0.94);
+  }
+}
+@keyframes lamp-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 10px 2px currentColor;
+  }
+  50% {
+    box-shadow: 0 0 20px 5px currentColor;
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translateX(50%);
+  }
+}
+@keyframes brush-in {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes static-hiss {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.animate-thump {
+  animation: thump 0.62s ease-out infinite;
+}
+.animate-flag {
+  animation: flag-wave 2.4s ease-in-out infinite;
+  transform-origin: left center;
+}
+.animate-lamp {
+  animation: lamp-glow 1.6s ease-in-out infinite;
+}
+.animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+.animate-brush-in {
+  animation: brush-in 0.9s var(--ease-out-soft) 0.2s both;
+}
 
 @keyframes spin-slow {
   to {

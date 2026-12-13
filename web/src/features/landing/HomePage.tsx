@@ -1,21 +1,29 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../shared/api'
 import { JordanMap, Landmarks, LogoDisc } from '../../shared/art'
 import type { NowPlaying } from '../../shared/types'
+import { VintageRadio } from '../../shared/VintageRadio'
 
 /** Stops on the tuner: the needle visits Jordanian cities before locking onto the station. */
 const STOPS = [
-  { freq: 88.4, label: 'عمّان' },
-  { freq: 90.2, label: 'إربد' },
+  { freq: 88.4, label: 'إذاعة عمّان' },
+  { freq: 90.2, label: 'صوت إربد' },
   { freq: 92.6, label: 'الزرقاء' },
   { freq: 94.1, label: 'جرش' },
   { freq: 96.3, label: 'البترا' },
-  { freq: 101.7, label: 'العقبة' },
-  { freq: 98.6, label: 'غماس بلدي FM' },
+  { freq: 104.7, label: 'العقبة' },
+  { freq: 99.5, label: 'غماس بلدي FM' },
 ] as const
 const DIAL_MIN = 87.5
 const DIAL_MAX = 108
+const dialAt = (freq: number) => (freq - DIAL_MIN) / (DIAL_MAX - DIAL_MIN)
+const DIAL_MARKS = [
+  { at: dialAt(88.4), label: 'عمّان' },
+  { at: dialAt(94.1), label: 'جرش' },
+  { at: dialAt(99.5), label: 'غماس' },
+  { at: dialAt(104.7), label: 'العقبة' },
+]
 
 // Guarded: some environments (tests, very old browsers) have no matchMedia.
 const prefersReducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -37,166 +45,13 @@ function useReveal() {
           }
         }
       },
-      { threshold: 0.25 },
+      { threshold: 0.3 },
     )
     observer.observe(el)
   }, [])
 }
 
-export function HomePage() {
-  const reveal = useReveal()
-  return (
-    <main className="grain overflow-x-clip">
-      <Hero />
-      <div className="fringe" aria-hidden />
-      <OnAirStrip />
-
-      <section className="mx-auto grid max-w-5xl items-center gap-10 px-6 py-24 md:grid-cols-2">
-        <div ref={reveal} className="reveal space-y-5">
-          <p className="text-sm tracking-widest text-brass">الفكرة</p>
-          <h2 className="font-display text-4xl leading-snug text-kofiyeh-cream">فرع واحد… ولا عشرين؟</h2>
-          <p className="text-lg leading-loose text-kofiyeh-cream/75">
-            بدل ما كل فرع يشغّل قائمته على مزاجه، في استوديو واحد بعمّان بيحدد شو بينسمع. كل فرع بيفتح رابط واحد،
-            والسيرفر بحكيله أي أغنية وعند أي ثانية بالزبط.
-          </p>
-        </div>
-        <div ref={reveal} className="reveal">
-          <JordanMap className="mx-auto w-full max-w-sm" />
-        </div>
-      </section>
-
-      <div className="band-sadu opacity-70" aria-hidden />
-
-      <section className="bg-shemagh-red/5 relative">
-        <div className="bg-shemagh pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
-        <div className="relative mx-auto grid max-w-5xl items-center gap-12 px-6 py-24 md:grid-cols-2">
-          <div ref={reveal} className="reveal flex justify-center gap-5">
-            <Phone city="إربد" />
-            <Phone city="العقبة" />
-          </div>
-          <div ref={reveal} className="reveal space-y-5">
-            <p className="text-sm tracking-widest text-brass">التزامن</p>
-            <h2 className="font-display text-4xl leading-snug text-kofiyeh-cream">نفس الأغنية، نفس الثانية</h2>
-            <p className="text-lg leading-loose text-kofiyeh-cream/75">
-              كل جهاز بيقيس فرق ساعته عن السيرفر وبيصحّحه لحاله، وإذا تأخر شوي بسرّع التشغيل بنسبة صغيرة ما بتنسمع لحد
-              ما يلحق. الفرق بين جهازين بالعادة أقل من عُشر ثانية.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-5xl px-6 py-24">
-        <h2 ref={reveal} className="reveal mb-12 text-center font-display text-4xl text-kofiyeh-cream">
-          كيف بيمشي البث؟
-        </h2>
-        <ol className="grid gap-6 md:grid-cols-3">
-          {[
-            ['الإدارة بتختار', 'المشرف برفع الأغاني، برتّبها، وبكبس «انشر على الهوا». التغيير بيبلّش مع الأغنية الجاية.'],
-            ['السيرفر بيحسب', 'جدول بث واحد للمحطة كلها: أي أغنية شغالة هلأ، ومن أي ثانية، وشو بعدها.'],
-            ['الفروع بتسمع', 'كل فرع بيفتح الرابط وبكبس «شغّل» مرة وحدة، والباقي أوتوماتيك لآخر الدوام.'],
-          ].map(([title, body], i) => (
-            <li
-              key={title}
-              ref={reveal}
-              className="reveal space-y-3 rounded-2xl border border-kofiyeh-cream/10 p-6"
-              style={{ transitionDelay: `${i * 120}ms` }}
-            >
-              <span className="font-display text-3xl text-shemagh-red">{(i + 1).toLocaleString('ar-JO')}</span>
-              <h3 className="text-xl font-bold text-kofiyeh-cream">{title}</h3>
-              <p className="leading-relaxed text-kofiyeh-cream/70">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="px-6 pb-24 text-center">
-        <Link
-          to="/live"
-          className="inline-block rounded-full bg-shemagh-red px-10 py-4 font-display text-2xl text-kofiyeh-cream shadow-[0_0_60px_-10px] shadow-shemagh-red transition hover:scale-105 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brass motion-reduce:transition-none"
-        >
-          شغّل الراديو
-        </Link>
-      </section>
-
-      <Landmarks className="block w-full text-kofiyeh-cream" />
-      <footer className="space-y-1 border-t border-kofiyeh-cream/10 px-6 py-6 text-center text-xs text-kofiyeh-cream/50">
-        <p>نموذج أولي مُعدّ للتقييم التقني لمجموعة CDR · مطاعم غماس بلدي</p>
-        <p>الموسيقى أصلية ومؤلفة لهذا المشروع (CC0)</p>
-      </footer>
-    </main>
-  )
-}
-
-function Hero() {
-  const [stop, setStop] = useState(() => (prefersReducedMotion() ? STOPS.length - 1 : 0))
-
-  useEffect(() => {
-    if (stop >= STOPS.length - 1) return
-    const timer = window.setTimeout(() => setStop((s) => s + 1), stop === 0 ? 700 : 520)
-    return () => window.clearTimeout(timer)
-  }, [stop])
-
-  const current = STOPS[stop] ?? STOPS[0]
-  const locked = stop === STOPS.length - 1
-  const needle = ((current.freq - DIAL_MIN) / (DIAL_MAX - DIAL_MIN)) * 100
-
-  return (
-    <section className="relative flex min-h-dvh flex-col items-center justify-center gap-10 px-6 pt-16 text-center">
-      <div className="bg-shemagh pointer-events-none absolute inset-x-0 top-0 h-40 opacity-[0.07] [mask-image:linear-gradient(black,transparent)]" aria-hidden />
-
-      <LogoDisc spinning className="size-28 drop-shadow-[0_0_30px_rgba(200,16,46,.45)]" />
-
-      <div className="space-y-4">
-        <p className="text-sm tracking-[0.3em] text-brass">GHMAAS BALADI FM</p>
-        <h1 className="font-display text-5xl text-kofiyeh-cream sm:text-7xl">
-          <span className="brush">غماس بلدي FM</span>
-        </h1>
-        <p className="mx-auto max-w-xl text-lg leading-relaxed text-kofiyeh-cream/80">
-          راديو واحد لكل الفروع: نفس الأغنية، بنفس الثانية، من إربد للعقبة.
-        </p>
-      </div>
-
-      {/* The tuner */}
-      <div className="w-full max-w-lg space-y-3" aria-live="polite">
-        <div className="flex items-baseline justify-center gap-3">
-          <span key={current.label} className={`animate-sign-flip font-display text-2xl ${locked ? 'text-shemagh-red' : 'text-kofiyeh-cream/70'}`}>
-            {current.label}
-          </span>
-          <span dir="ltr" className="font-mono text-sm text-brass">
-            {current.freq.toFixed(1)} FM
-          </span>
-        </div>
-        <div dir="ltr" className="relative h-12 rounded-lg border border-kofiyeh-cream/15 bg-kofiyeh-cream/[0.03]">
-          <div className="absolute inset-x-3 bottom-2 flex h-5 items-end justify-between" aria-hidden>
-            {Array.from({ length: 41 }, (_, i) => (
-              <span key={i} className={`w-px bg-kofiyeh-cream/40 ${i % 5 === 0 ? 'h-5' : 'h-2.5'}`} />
-            ))}
-          </div>
-          <span
-            className="absolute inset-y-1 w-0.5 rounded bg-shemagh-red shadow-[0_0_12px] shadow-shemagh-red transition-[left] duration-500 ease-out-soft motion-reduce:transition-none"
-            style={{ left: `calc(12px + (100% - 24px) * ${needle / 100})` }}
-            aria-hidden
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-4">
-        <Link
-          to="/live"
-          className="rounded-full bg-shemagh-red px-8 py-3 font-display text-xl text-kofiyeh-cream transition hover:scale-105 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brass motion-reduce:transition-none"
-        >
-          شغّل الراديو
-        </Link>
-        <Link to="/admin" className="rounded-full border border-kofiyeh-cream/25 px-6 py-3 text-kofiyeh-cream/80 hover:border-kofiyeh-cream/60 hover:text-kofiyeh-cream">
-          غرفة التحكم
-        </Link>
-      </div>
-    </section>
-  )
-}
-
-/** One line with what is on air right now, straight from the broadcast API. */
-function OnAirStrip() {
+function useNowPlaying() {
   const [now, setNow] = useState<NowPlaying | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -209,31 +64,214 @@ function OnAirStrip() {
       cancelled = true
     }
   }, [])
+  return now
+}
 
-  const title = now?.current?.track.title
-  if (!title) return null
+export function HomePage() {
+  const reveal = useReveal()
+  const now = useNowPlaying()
+  const onAir = now?.current?.track.title ?? null
+
   return (
-    <p className="flex items-center justify-center gap-3 bg-thobe-black px-6 py-4 text-center text-kofiyeh-cream/85">
-      <span className="size-2.5 rounded-full bg-flag-green motion-safe:animate-pulse" aria-hidden />
-      على الهوا الآن: <strong className="font-bold text-kofiyeh-cream">{title}</strong>
-    </p>
+    <main className="overflow-x-clip bg-paper text-ink">
+      <Hero />
+      <div className="fringe -mt-px bg-paper" aria-hidden />
+      <OnAirRibbon title={onAir} />
+
+      {/* The idea: one studio, every branch */}
+      <section className="relative bg-coffee text-paper">
+        <div className="bg-shemagh pointer-events-none absolute inset-0 opacity-[0.05]" aria-hidden />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 py-24 md:grid-cols-[1fr_1.1fr] md:py-32">
+          <div className="max-w-md space-y-6">
+            <h2 className="font-display text-4xl leading-[1.35] sm:text-5xl">من عمّان لكل فرع، بخيط واحد</h2>
+            <p className="text-lg leading-loose text-paper/75">
+              بدل ما كل فرع يشغّل على مزاجه، في استوديو واحد بيحدد شو بينسمع. الفروع بتفتح رابط واحد، والسيرفر بحكيلها أي
+              أغنية وعند أي ثانية بالزبط.
+            </p>
+            <p className="flex items-center gap-3 text-sm text-sadu">
+              <span className="size-2 rotate-45 bg-sadu" aria-hidden />
+              كل نقطة على الخريطة فرع، وكل خيط أحمر هو البث نفسه
+            </p>
+          </div>
+          <div ref={reveal}>
+            <JordanMap className="mx-auto w-full max-w-md" />
+          </div>
+        </div>
+        <div className="band-sadu" aria-hidden />
+      </section>
+
+      {/* Sync: same song, same second */}
+      <section className="bg-paper-texture relative">
+        <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 py-24 md:grid-cols-2 md:py-32">
+          <div className="space-y-6">
+            <h2 className="font-display text-4xl leading-[1.35] text-shemagh-red sm:text-5xl">نفس الأغنية، نفس الثانية</h2>
+            <p className="max-w-md text-lg leading-loose text-ink/75">
+              كل جهاز بيقيس فرق ساعته عن السيرفر وبصحّحه لحاله. إذا تأخر شوي، بسرّع التشغيل بنسبة ما بتنسمع لحد ما يلحق.
+              الفرق بين أي فرعين بالعادة أقل من عُشر ثانية.
+            </p>
+          </div>
+          <div className="relative flex items-center justify-center gap-6 sm:gap-10">
+            <Phone city="إربد" tilt={-4} />
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-flag-green px-3 py-1 text-xs font-bold text-paper shadow-lg" dir="ltr">
+              Δ 0.04s
+            </span>
+            <Phone city="العقبة" tilt={4} />
+          </div>
+        </div>
+      </section>
+
+      {/* How the broadcast runs: a real sequence */}
+      <section id="how" className="bg-paper-texture scroll-mt-8 border-t border-ink/10">
+        <div className="mx-auto max-w-6xl px-6 py-24">
+          <h2 className="mb-16 text-center font-display text-4xl text-ink sm:text-5xl">من الاستوديو للفرع، بتلات خطوات</h2>
+          <ol className="relative grid gap-12 md:grid-cols-3 md:gap-8">
+            <span className="absolute inset-x-[16%] top-7 hidden border-t-2 border-dashed border-shemagh-red/40 md:block" aria-hidden />
+            {[
+              ['الإدارة بتختار', 'المشرف برفع الأغاني، برتّبها بالسحب، وبكبس «انشر». القائمة الجديدة بتبلّش مع الأغنية الجاية، بدون ما تنقطع أغنية.'],
+              ['السيرفر بيحسب', 'جدول بث واحد للمحطة كلها: أي أغنية شغالة هلأ، ومن أي ثانية، وشو بعدها، حسب ساعات دوام الفروع.'],
+              ['الفروع بتسمع', 'الموظف بفتح الرابط وبكبس «شغّل» مرة وحدة الصبح. الباقي لحاله: الأغاني، التزامن، ورجوع النت إذا فصل.'],
+            ].map(([title, body], i) => (
+              <li key={title} className="relative space-y-4 text-center">
+                <span className="relative mx-auto grid size-14 rotate-45 place-items-center bg-shemagh-red shadow-[0_6px_0_var(--color-radio-red)]">
+                  <span className="-rotate-45 font-display text-2xl text-paper">{(i + 1).toLocaleString('ar-JO')}</span>
+                </span>
+                <h3 className="font-display text-2xl text-ink">{title}</h3>
+                <p className="mx-auto max-w-xs leading-relaxed text-ink/70">{body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Call to action on a red shemagh */}
+      <section className="relative overflow-hidden bg-shemagh-red text-paper">
+        <div className="bg-shemagh-cream pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden />
+        <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-8 px-6 py-24 text-center">
+          <LogoDisc spinning className="size-24 drop-shadow-[0_8px_16px_rgb(30_22_17/0.4)]" />
+          <h2 className="font-display text-4xl leading-snug sm:text-6xl">الصاج حامي والراديو شغّال</h2>
+          <Link
+            to="/live"
+            className="rounded-full bg-paper px-10 py-4 font-display text-2xl text-shemagh-red shadow-[0_8px_0_var(--color-radio-red)] transition hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-paper active:translate-y-1 active:shadow-[0_3px_0_var(--color-radio-red)] motion-reduce:transition-none"
+          >
+            شغّل الراديو
+          </Link>
+        </div>
+      </section>
+
+      <footer className="bg-paper-texture">
+        <div style={{ '--lm-main': 'var(--color-stone)', '--lm-accent': 'var(--color-petra-rose)', '--lm-hole': 'var(--color-paper)' } as CSSProperties}>
+          <Landmarks className="block w-full pt-10" />
+        </div>
+        <div className="space-y-1 border-t border-ink/10 px-6 py-6 text-center text-xs text-ink/60">
+          <p>نموذج أولي مُعدّ للتقييم التقني لمجموعة CDR، لمطاعم غماس بلدي</p>
+          <p>الموسيقى أصلية ومؤلفة لهذا المشروع، بترخيص CC0</p>
+        </div>
+        <div className="flag-stripe" aria-hidden />
+      </footer>
+    </main>
   )
 }
 
-/** A stylised phone showing the shared playhead; both phones run the same animation, i.e. stay in step. */
-function Phone({ city }: { city: string }) {
+function Hero() {
+  const [stop, setStop] = useState(() => (prefersReducedMotion() ? STOPS.length - 1 : 0))
+
+  useEffect(() => {
+    if (stop >= STOPS.length - 1) return
+    const timer = window.setTimeout(() => setStop((s) => s + 1), stop === 0 ? 900 : 560)
+    return () => window.clearTimeout(timer)
+  }, [stop])
+
+  const current = STOPS[stop] ?? STOPS[0]
+  const locked = stop === STOPS.length - 1
+
   return (
-    <div className="w-36 rounded-[1.8rem] border-4 border-kofiyeh-cream/20 bg-thobe-black p-3 shadow-2xl sm:w-40">
-      <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-kofiyeh-cream/20" />
-      <LogoDisc spinning className="mx-auto size-20" />
-      <p className="mt-3 text-xs text-brass">فرع {city}</p>
-      <p className="truncate text-sm font-bold text-kofiyeh-cream">على الهوا الآن</p>
-      <div dir="ltr" className="mt-2 h-1 overflow-hidden rounded-full bg-kofiyeh-cream/15">
-        <div className="h-full rounded-full bg-shemagh-red [animation:shared-playhead_8s_linear_infinite]" />
+    <section className="bg-paper-texture relative">
+      <div className="flag-stripe" aria-hidden />
+      <div className="band-sadu" aria-hidden />
+
+      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+        <Link to="/" className="flex items-center gap-2.5">
+          <LogoDisc className="size-10" />
+          <span className="font-display text-lg text-ink">غماس بلدي FM</span>
+        </Link>
+        <Link to="/admin" className="rounded-full border-2 border-ink/15 px-4 py-1.5 text-sm text-ink/80 transition hover:border-shemagh-red hover:text-shemagh-red">
+          غرفة التحكم
+        </Link>
+      </nav>
+
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-6 md:grid-cols-[1.05fr_1fr] md:pb-28 md:pt-10">
+        <div className="space-y-8 text-center md:text-start">
+          <h1 className="font-display leading-[1.15] text-ink">
+            <span className="animate-brush-in brush whitespace-nowrap text-[clamp(2.6rem,12vw,3.6rem)] text-paper md:text-[clamp(3rem,6.4vw,5.5rem)]">غماس بلدي</span>
+            <span className="mt-2 block text-[clamp(1.6rem,5vw,2.6rem)] text-shemagh-red">راديو الفروع كلها</span>
+          </h1>
+          <p className="mx-auto max-w-md text-lg leading-loose text-ink/75 md:mx-0">
+            نفس الأغنية بنفس الثانية، من إربد للعقبة. بث واحد بيطلع من عمّان وبيوصل كل فرع، بلمسة زر وحدة.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4 md:justify-start">
+            <Link
+              to="/live"
+              className="rounded-full bg-shemagh-red px-9 py-3.5 font-display text-xl text-paper shadow-[0_6px_0_var(--color-radio-red)] transition hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-sadu active:translate-y-1 active:shadow-[0_2px_0_var(--color-radio-red)] motion-reduce:transition-none"
+            >
+              شغّل الراديو
+            </Link>
+            <a href="#how" className="text-ink/70 underline decoration-sadu decoration-2 underline-offset-8 hover:text-ink">
+              كيف بيشتغل؟
+            </a>
+          </div>
+        </div>
+
+        <VintageRadio
+          needle={dialAt(current.freq)}
+          marks={DIAL_MARKS}
+          plate={current.label}
+          plateKey={current.label}
+          plateSub={<span dir="ltr">{current.freq.toFixed(1)} FM</span>}
+          lamp={locked ? 'green' : 'amber'}
+          lampLabel={locked ? 'على الهوا' : 'عم ندوّر…'}
+          playing={locked}
+        />
       </div>
-      <p dir="ltr" className="mt-2 font-mono text-[10px] text-flag-green">
-        ±0.04 s
-      </p>
+    </section>
+  )
+}
+
+/** A red ribbon with what is on air right now, running like a shop-front ticker. */
+function OnAirRibbon({ title }: { title: string | null }) {
+  const line = title ? `على الهوا الآن: ${title}` : 'غماس بلدي FM: بث واحد لكل الفروع'
+  const items = Array.from({ length: 6 }, (_, i) => i)
+  return (
+    <div className="relative overflow-hidden bg-shemagh-red py-3 text-paper" aria-label={line}>
+      <div className="flex w-max animate-marquee gap-10 whitespace-nowrap" aria-hidden>
+        {[...items, ...items].map((i, k) => (
+          <span key={`${i}-${k}`} className="flex items-center gap-10 font-display text-lg">
+            {line}
+            <span className="size-2 rotate-45 bg-paper/70" />
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** A stylised phone in a branch: same disc, same playhead as the other one. */
+function Phone({ city, tilt }: { city: string; tilt: number }) {
+  return (
+    <div
+      className="w-36 rounded-[2rem] border-[6px] border-ink bg-coffee p-3 text-center shadow-[0_24px_40px_-12px_rgb(30_22_17/0.55)] sm:w-44"
+      style={{ transform: `rotate(${tilt}deg)` }}
+    >
+      <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-paper/15" />
+      <p className="text-xs text-sadu">فرع {city}</p>
+      <LogoDisc spinning className="mx-auto my-3 size-20 sm:size-24" />
+      <p className="truncate font-display text-sm text-paper">على الهوا</p>
+      <div dir="ltr" className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-paper/15">
+        <div className="h-full rounded-full bg-shemagh-red [animation:shared-playhead_9s_linear_infinite]" />
+      </div>
+      <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-flag-green">
+        <span className="size-1.5 rounded-full bg-flag-green" />
+        متزامن
+      </div>
     </div>
   )
 }
