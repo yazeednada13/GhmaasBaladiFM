@@ -21,11 +21,11 @@ export function App() {
 
 function Home() {
   return (
-    <main className="grid min-h-dvh place-items-center p-8 text-center">
+    <main className="grain grid min-h-dvh place-items-center p-8 text-center">
       <div className="space-y-4">
         <p className="text-sm tracking-widest text-brass">GHMAAS BALADI FM</p>
-        <h1 className="text-4xl font-bold text-kofiyeh-cream sm:text-6xl">غماس بلدي FM</h1>
-        <p className="text-lg text-petra-rose">كل الفروع على نفس النغمة… قريباً</p>
+        <h1 className="font-display text-4xl font-bold text-kofiyeh-cream sm:text-6xl">غماس بلدي FM</h1>
+        <p className="text-lg text-petra-rose">كل الفروع على نفس النغمة</p>
         <p className="pt-4">
           <Link to="/live" className="text-sm text-kofiyeh-cream/70 underline underline-offset-4 hover:text-kofiyeh-cream">
             شغّل الراديو

@@ -1,6 +1,12 @@
 @import 'tailwindcss';
+/* Self-hosted fonts (no third-party requests; the CSP only allows 'self'). Marhey: hand-drawn Arabic display face,
+   the closest free (OFL) match to the brush lettering of the Ghmaas Baladi menu. IBM Plex Sans Arabic: text. */
+@import '@fontsource/marhey/400.css';
+@import '@fontsource/marhey/700.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
 
-/* Design tokens (foundation; expanded into the full design system in Phase 6). */
 @theme {
   --color-shemagh-red: #c8102e;
   --color-kofiyeh-cream: #f4eee3;
@@ -8,8 +14,12 @@
   --color-petra-rose: #c98b6b;
   --color-flag-green: #007a3d;
   --color-brass: #c9a227;
+  --color-sand: #e8dcc6;
 
   --font-arabic: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-display: 'Marhey', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -17,4 +27,178 @@ html {
   background-color: var(--color-thobe-black);
   color: var(--color-kofiyeh-cream);
   font-family: var(--font-arabic);
+}
+
+/* ---------- Jordanian textures (all procedural SVG, no image files) ---------- */
+
+/* Shemagh weave: a red lattice with the small diamond knots of the red-and-white kufiya. */
+.bg-shemagh {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23c8102e' stroke-width='1.4'%3E%3Cpath d='M0 14h28M14 0v28'/%3E%3Cpath d='M14 9l5 5-5 5-5-5z' fill='%23c8102e'/%3E%3C/g%3E%3Cg fill='%23c8102e'%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='28' cy='0' r='2'/%3E%3Ccircle cx='0' cy='28' r='2'/%3E%3Ccircle cx='28' cy='28' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 28px 28px;
+}
+
+/* Sadu-style band of triangles and diamonds, like the woven pattern behind the Ghmaas Baladi menu. */
+.band-sadu {
+  height: 22px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'%3E%3Cpath d='M0 22L11 4l11 18z' fill='%23c8102e'/%3E%3Cpath d='M33 5l6 6-6 6-6-6z' fill='%23c9a227'/%3E%3Cpath d='M22 22L33 18 44 22z' fill='%23c8102e' opacity='.6'/%3E%3C/svg%3E");
+  background-size: 44px 22px;
+  background-repeat: repeat-x;
+}
+
+/* Shemagh tassels hanging from a section edge. */
+.fringe {
+  height: 18px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='18' viewBox='0 0 16 18'%3E%3Cpath d='M8 0v11' stroke='%23f4eee3' stroke-width='1.5'/%3E%3Cpath d='M5 10h6l-1 8H6z' fill='%23c8102e'/%3E%3C/svg%3E");
+  background-size: 16px 18px;
+  background-repeat: repeat-x;
+}
+
+/* Red brush-stroke banner behind headings, as on the menu ("سندويشات + وجبات"). */
+.brush {
+  position: relative;
+  display: inline-block;
+  padding: 0.15em 0.7em 0.3em;
+  isolation: isolate;
+}
+.brush::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-shemagh-red);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cpath d='M4 10C40 2 120 6 196 4c-3 9 2 18-1 26 3 9-2 17 2 26C130 52 60 58 6 55c3-9-3-18 0-27C3 20 7 17 4 10z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+/* Film grain over the whole page, very subtle. */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Motion (every animation is disabled for prefers-reduced-motion) ---------- */
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ring-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.9;
+  }
+}
+@keyframes sign-flip {
+  from {
+    transform: perspective(600px) rotateX(-85deg);
+    opacity: 0;
+  }
+  to {
+    transform: perspective(600px) rotateX(0);
+    opacity: 1;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes shared-playhead {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 18s linear infinite;
+}
+.animate-ring-pulse {
+  animation: ring-pulse 1.25s ease-in-out infinite;
+}
+.animate-sign-flip {
+  animation: sign-flip 0.6s var(--ease-out-soft) both;
+  transform-origin: top center;
+}
+
+/* Elements revealed on scroll: start hidden, the observer adds .is-visible. */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.8s var(--ease-out-soft),
+    transform 0.8s var(--ease-out-soft);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Threads drawn from HQ to each branch when the map scrolls into view. */
+.thread {
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+  transition: stroke-dashoffset 1.6s var(--ease-out-soft);
+}
+.is-visible .thread {
+  stroke-dashoffset: 0;
+}
+
+/* Page transitions: the new page is revealed by a diagonal wipe (View Transitions API, where supported). */
+::view-transition-old(root) {
+  animation: 0.35s ease both fade-out;
+}
+::view-transition-new(root) {
+  animation: 0.6s var(--ease-out-soft) both wipe-in;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes wipe-in {
+  from {
+    clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
+  }
+  to {
+    clip-path: polygon(-30% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .thread {
+    stroke-dashoffset: 0;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
