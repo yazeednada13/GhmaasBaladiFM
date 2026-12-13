@@ -54,3 +54,8 @@ Result: EF Core 10 on PostgreSQL (snake_case, jsonb snapshots, `xmin` optimistic
 Result: Cloudflare R2 storage (S3 API, chosen automatically when its settings are present, local disk otherwise), an upload endpoint that identifies audio by its bytes and measures MP3/AAC durations exactly by counting frames, size limits that keep R2 inside its free tier, and an original music library: six instrumental pieces in Arabic maqamat synthesized by `tools/music/generate.mjs` (plucked-string physical model, darbuka rhythms), released CC0 so there is no copyright risk. On a fresh database the app builds the main playlist and puts it on air by itself.
 
 **Review notes:** CI's real-PostgreSQL tests caught a bug: a `[Produces("application/json")]` attribute had been overriding the `application/problem+json` content type on every error response. When ffprobe and the frame counter disagreed about an AAC file, the frame count matched the known source length, so the frame counter was kept.
+
+### 9. Phases 4–5 and 7: player, admin console, hardening
+> "Do not perform in-depth testing that consumes too much time … ensure the front end remains exactly as it is … and complete the remaining phases."
+
+Result: the synchronized player engine and `/live` page, the admin console, security headers (CSP and others), no public source maps, and the operations guide, challenges and README. Following the developer's instruction, the landing page was kept unchanged (only a link to the player was added), new pages reuse its colours and type, and the Phase 6 creative redesign was dropped. Verification was limited to lint, type checks, unit tests and CI's PostgreSQL integration tests.
