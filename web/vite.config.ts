@@ -10,10 +10,12 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
+    // changeOrigin so a remote API (e.g. API_URL=https://ghmaas-baladi-fm.onrender.com) accepts the proxied requests.
     proxy: {
-      '/api': apiTarget,
-      '/health': apiTarget,
-      '/hubs': { target: apiTarget, ws: true },
+      '/api': { target: apiTarget, changeOrigin: true },
+      '/health': { target: apiTarget, changeOrigin: true },
+      '/media': { target: apiTarget, changeOrigin: true },
+      '/hubs': { target: apiTarget, ws: true, changeOrigin: true },
     },
   },
   build: {
