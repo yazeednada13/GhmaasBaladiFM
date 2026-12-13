@@ -25,7 +25,11 @@ jobs:
         run: dotnet restore GhmaasBaladiFM.slnx
       - name: Build
         run: dotnet build GhmaasBaladiFM.slnx --no-restore -c Release
-      - name: Test
+      - name: Check the EF model has no unmigrated changes
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project src/GhmaasBaladi.Infrastructure --no-build --configuration Release
+      - name: Test (database tests use a Testcontainers PostgreSQL)
         run: dotnet test --solution GhmaasBaladiFM.slnx --no-build -c Release
 
   frontend:

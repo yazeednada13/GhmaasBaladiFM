@@ -35,5 +35,7 @@ ENV ASPNETCORE_HTTP_PORTS=10000 \
     TZ=UTC
 EXPOSE 10000
 COPY --from=build /app ./
+# Writable folder for locally stored audio (used until object storage is configured).
+RUN mkdir -p /app/data/media && chown -R $APP_UID /app/data
 USER $APP_UID
 ENTRYPOINT ["dotnet", "GhmaasBaladi.Api.dll"]

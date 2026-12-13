@@ -17,11 +17,12 @@ try
         .ReadFrom.Services(services)
         .Enrich.FromLogContext());
 
-    builder.Services.AddApiHosting(builder.Configuration);
+    builder.AddApiHosting();
 
     var app = builder.Build();
 
     app.UseApiHosting();
+    await app.InitializeDatabaseAsync();
 
     await app.RunAsync();
 }

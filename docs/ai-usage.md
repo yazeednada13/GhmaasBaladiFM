@@ -42,3 +42,10 @@ Result: the Render web service (Docker, Frankfurt, free plan, health check `/hea
 > "Start Phase 1"
 
 Result: the domain model and the broadcast timeline rules (publish at the track boundary, skip, pause/resume, operating hours across midnight and DST), with 102 unit tests including a randomized property check over 2,000 instants. To check that the tests really guard the logic, two deliberate bugs were introduced into the timeline code. The tests caught both (6 and 5 failures), and the code was then restored.
+
+### 7. Phase 2: persistence, API, auth and real-time
+> "start all phases and after each phase commit and push that"
+
+Result: EF Core 10 on PostgreSQL (snake_case, jsonb snapshots, `xmin` optimistic concurrency, initial migration), per-aggregate repositories with a unit of work, application services returning `Result<T>` mapped to RFC 9457 problem details, FluentValidation with field-level errors, ASP.NET Identity cookie auth (Admin / read-only Viewer), a custom-header CSRF check, rate limits, an audit log, a SignalR hub for timeline pushes and player heartbeats, and startup migration plus seeding. Tests: 20 application tests with in-memory fakes, and HTTP-to-PostgreSQL integration tests that run on a Testcontainers database in CI (CI fails rather than skips them).
+
+**Corrections and reviews the developer should know about:** the AI noticed that EF Core loads a station's programs in an unspecified order, so it changed the domain to sort by sequence itself instead of relying on load order. It also caught that the non-root container user could not create the local media folder, which would have crashed the app at startup, and fixed the Dockerfile.
