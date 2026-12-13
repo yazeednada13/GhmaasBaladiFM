@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Adapters: EF Core persistence, object storage, audio metadata, identity. -->
+  <PropertyGroup>
+    <RootNamespace>GhmaasBaladi.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GhmaasBaladi.Application\GhmaasBaladi.Application.csproj" />
+  </ItemGroup>
+</Project>

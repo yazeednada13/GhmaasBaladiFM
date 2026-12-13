@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure domain model: no framework or infrastructure dependencies. -->
+  <PropertyGroup>
+    <RootNamespace>GhmaasBaladi.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

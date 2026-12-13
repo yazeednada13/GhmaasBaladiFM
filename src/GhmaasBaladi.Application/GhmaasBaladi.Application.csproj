@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Use cases, DTOs and the ports (interfaces) implemented by Infrastructure. -->
+  <PropertyGroup>
+    <RootNamespace>GhmaasBaladi.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GhmaasBaladi.Domain\GhmaasBaladi.Domain.csproj" />
+  </ItemGroup>
+</Project>

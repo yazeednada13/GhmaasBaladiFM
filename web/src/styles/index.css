@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+/* Design tokens (foundation; expanded into the full design system in Phase 6). */
+@theme {
+  --color-shemagh-red: #c8102e;
+  --color-kofiyeh-cream: #f4eee3;
+  --color-thobe-black: #111111;
+  --color-petra-rose: #c98b6b;
+  --color-flag-green: #007a3d;
+  --color-brass: #c9a227;
+
+  --font-arabic: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+  background-color: var(--color-thobe-black);
+  color: var(--color-kofiyeh-cream);
+  font-family: var(--font-arabic);
+}

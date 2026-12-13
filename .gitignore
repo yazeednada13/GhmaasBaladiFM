@@ -1,0 +1,46 @@
+# ---- Assessment brief (company document, not for redistribution) ----
+GhmaasBaladiFM_Assessment.pdf
+
+# ---- Secrets & local configuration ----
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.pfx
+secrets.json
+
+# ---- .NET ----
+bin/
+obj/
+*.user
+*.suo
+*.rsuser
+*.userprefs
+.vs/
+TestResults/
+coverage/
+*.coverage
+*.trx
+artifacts/
+publish/
+
+# ---- Node / frontend ----
+node_modules/
+web/dist/
+web/coverage/
+web/playwright-report/
+web/test-results/
+web/blob-report/
+*.tsbuildinfo
+npm-debug.log*
+
+# ---- Built SPA copied into the API ----
+src/GhmaasBaladi.Api/wwwroot/
+
+# ---- Editors / OS ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
