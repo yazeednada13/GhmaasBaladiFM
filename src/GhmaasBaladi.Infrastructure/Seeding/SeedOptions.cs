@@ -22,6 +22,12 @@ public sealed class SeedOptions
 
     public string TimeZoneId { get; set; } = "Asia/Amman";
 
+    /// <summary>
+    /// Keep the station open around the clock (the evaluation can happen at any hour). Applied at every startup, so
+    /// set it to false to use <see cref="Opens"/>/<see cref="Closes"/> and the hours edited in the console.
+    /// </summary>
+    public bool AlwaysOpen { get; set; } = true;
+
     /// <summary>Daily opening time (local), HH:mm.</summary>
     public string Opens { get; set; } = "08:00";
 

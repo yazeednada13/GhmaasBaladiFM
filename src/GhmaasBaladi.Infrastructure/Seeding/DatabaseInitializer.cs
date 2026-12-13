@@ -19,6 +19,7 @@ public sealed partial class DatabaseInitializer(
     IOptions<DatabaseOptions> databaseOptions,
     IOptions<SeedOptions> seedOptions,
     IEnumerable<ISeedContributor> contributors,
+    TimeProvider clock,
     ILogger<DatabaseInitializer> logger)
 {
     public async Task InitializeAsync(CancellationToken cancellationToken)
@@ -33,6 +34,7 @@ public sealed partial class DatabaseInitializer(
         await SeedUserAsync(seedOptions.Value.Admin, Roles.Admin);
         await SeedUserAsync(seedOptions.Value.Viewer, Roles.Viewer);
         await SeedStationAsync(cancellationToken);
+        await ApplyAlwaysOpenAsync(cancellationToken);
 
         foreach (var contributor in contributors)
         {
@@ -108,6 +110,33 @@ public sealed partial class DatabaseInitializer(
         await db.SaveChangesAsync(cancellationToken);
         LogStationCreated(logger, seed.StationSlug);
     }
+
+    private async Task ApplyAlwaysOpenAsync(CancellationToken cancellationToken)
+    {
+        if (!seedOptions.Value.AlwaysOpen)
+        {
+            return;
+        }
+
+        var now = clock.GetUtcNow();
+        var station = await stations.GetBySlugAsync(seedOptions.Value.StationSlug, now, cancellationToken);
+        if (station is null || IsAlwaysOpen(station.Schedule))
+        {
+            return;
+        }
+
+        if (station.UpdateSchedule(OperatingSchedule.AlwaysOpen, now).IsSuccess)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            LogAlwaysOpen(logger, station.Slug);
+        }
+    }
+
+    private static bool IsAlwaysOpen(OperatingSchedule schedule) =>
+        schedule.Windows.Count == 7 && schedule.Windows.All(w => w.Opens == TimeOnly.MinValue && w.Closes == TimeOnly.MinValue);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Station {Slug} set to open around the clock (Seed:AlwaysOpen)")]
+    private static partial void LogAlwaysOpen(ILogger logger, string slug);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Applying database migrations")]
     private static partial void LogMigrating(ILogger logger);

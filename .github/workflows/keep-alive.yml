@@ -1,0 +1,18 @@
+name: Keep alive
+
+# Render's free instance sleeps after 15 minutes without traffic and takes about a minute to wake.
+# A light ping every 10 minutes keeps the demo responsive. GitHub may delay scheduled runs a few minutes.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the live service
+        run: curl --silent --show-error --fail --max-time 90 --retry 2 https://ghmaas-baladi-fm.onrender.com/health/live
