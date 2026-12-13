@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { LogoDisc } from '../../shared/art'
 import { formatAmmanTime, formatDuration } from '../../shared/format'
 import { SyncPlayer, type PlayerState } from './engine/SyncPlayer'
 
@@ -19,13 +20,14 @@ export function LivePage() {
   useEffect(() => () => void player.stop(), [player])
 
   return (
-    <main className="grid min-h-dvh place-items-center p-6 text-center sm:p-8">
+    <main className="grain relative grid min-h-dvh place-items-center p-6 text-center sm:p-8">
+      <div className="bg-shemagh pointer-events-none absolute inset-x-0 top-0 h-32 opacity-[0.07] [mask-image:linear-gradient(black,transparent)]" aria-hidden />
       <div className="w-full max-w-md space-y-8">
         <header className="space-y-3">
           <Link to="/" className="text-sm tracking-widest text-brass">
             GHMAAS BALADI FM
           </Link>
-          <h1 className="text-4xl font-bold text-kofiyeh-cream sm:text-5xl">{state.stationName}</h1>
+          <h1 className="font-display text-4xl text-kofiyeh-cream sm:text-5xl">{state.stationName}</h1>
           {branch && <p className="text-sm text-petra-rose">فرع {branch}</p>}
         </header>
 
@@ -38,7 +40,10 @@ export function LivePage() {
             شغّل الراديو
           </button>
         ) : (
-          <NowPlayingCard state={state} />
+          <>
+            <Turntable playing={state.phase === 'playing'} />
+            <NowPlayingCard state={state} />
+          </>
         )}
 
         {state.phase !== 'idle' && (
@@ -86,7 +91,7 @@ function NowPlayingCard({ state }: { state: PlayerState }) {
     <section aria-live="polite" className="space-y-4 rounded-2xl border border-kofiyeh-cream/10 p-6 text-start">
       <p className="text-xs tracking-widest text-brass">{state.phase === 'buffering' ? 'عم نحمّل…' : 'على الهوا الآن'}</p>
       <div>
-        <h2 className="text-2xl font-bold text-kofiyeh-cream">{track.title}</h2>
+        <h2 key={track.id} className="animate-sign-flip text-2xl font-bold text-kofiyeh-cream">{track.title}</h2>
         {track.artist && <p className="text-petra-rose">{track.artist}</p>}
       </div>
       <div className="space-y-1">
@@ -100,6 +105,19 @@ function NowPlayingCard({ state }: { state: PlayerState }) {
       </div>
       {state.next && <p className="text-sm text-kofiyeh-cream/60">التالي: {state.next.track.title}</p>}
     </section>
+  )
+}
+
+/** The station disc spins while music plays, inside a shemagh-knot ring that pulses with the beat of the broadcast. */
+function Turntable({ playing }: { playing: boolean }) {
+  return (
+    <div className="relative mx-auto size-48">
+      <div
+        className={`bg-shemagh absolute inset-0 rounded-full opacity-40 [mask-image:radial-gradient(circle,transparent_58%,black_60%,black_70%,transparent_72%)] ${playing ? 'animate-ring-pulse' : ''}`}
+        aria-hidden
+      />
+      <LogoDisc spinning={playing} className="absolute inset-[18%] drop-shadow-[0_0_30px_rgba(200,16,46,.45)]" />
+    </div>
   )
 }
 

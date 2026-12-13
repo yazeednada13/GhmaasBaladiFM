@@ -75,6 +75,7 @@ function PlaylistEditor({ id, canEdit, onChanged, onDeleted }: { id: string; can
   const library = useLoad<Paged<Track>>('/api/v1/tracks?status=active&pageSize=100')
   const [items, setItems] = useState<PlaylistItem[] | null>(null)
   const [toAdd, setToAdd] = useState('')
+  const [dragging, setDragging] = useState<number | null>(null)
   const action = useAction()
 
   const p = playlist.data
@@ -134,12 +135,34 @@ function PlaylistEditor({ id, canEdit, onChanged, onDeleted }: { id: string; can
       }
     >
       <Muted>
-        {current.length} أغاني · {formatDuration(total)} · التعديل لا يؤثر على البث حتى تنشر القائمة من تبويب البث.
+        {current.length} أغاني · {formatDuration(total)} · {canEdit && 'اسحب الأغاني لترتيبها. '}التعديل لا يؤثر على البث حتى تنشر القائمة من تبويب البث.
       </Muted>
       <ErrorText>{conflict ? 'حدا ثاني عدّل القائمة بنفس الوقت. اضغط تراجع وعدّل من جديد.' : action.error}</ErrorText>
       <ol className="space-y-1">
         {current.map((item, index) => (
-          <li key={`${item.trackId}-${index}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-kofiyeh-cream/5">
+          <li
+            key={`${item.trackId}-${index}`}
+            draggable={canEdit}
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = 'move'
+              setDragging(index)
+            }}
+            onDragOver={(e) => {
+              if (dragging === null) return
+              e.preventDefault()
+              if (dragging !== index) {
+                move(dragging, index)
+                setDragging(index)
+              }
+            }}
+            onDragEnd={() => setDragging(null)}
+            className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-kofiyeh-cream/5 ${canEdit ? 'cursor-grab active:cursor-grabbing' : ''} ${dragging === index ? 'bg-shemagh-red/15 ring-1 ring-shemagh-red/50' : ''}`}
+          >
+            {canEdit && (
+              <span className="select-none text-kofiyeh-cream/30" aria-hidden title="اسحب لترتيب الأغاني">
+                ⋮⋮
+              </span>
+            )}
             <span className="w-6 text-kofiyeh-cream/40">{index + 1}</span>
             <span className={`flex-1 ${item.isActive ? 'text-kofiyeh-cream' : 'text-shemagh-red line-through'}`}>{item.title}</span>
             <span dir="ltr" className="text-kofiyeh-cream/50">
@@ -182,6 +205,7 @@ export function TracksTab({ canEdit }: { canEdit: boolean }) {
   const tracks = useLoad<Paged<Track>>(`/api/v1/tracks?status=${status}&pageSize=100`)
   const action = useAction()
 
+  const [editing, setEditing] = useState<string | null>(null)
   const archive = (t: Track) =>
     void action.run(() => api(`/api/v1/tracks/${t.id}/${t.status === 'active' ? 'archive' : 'restore'}`, { method: 'POST' })).then(tracks.reload)
 
@@ -211,13 +235,58 @@ export function TracksTab({ canEdit }: { canEdit: boolean }) {
               <span dir="ltr" className="text-kofiyeh-cream/50">
                 {formatDuration(t.durationMs)}
               </span>
+              {canEdit && <Button onClick={() => setEditing(editing === t.id ? null : t.id)}>تعديل</Button>}
               {canEdit && <Button onClick={() => archive(t)}>{t.status === 'active' ? 'أرشفة' : 'استرجاع'}</Button>}
+              {editing === t.id && (
+                <EditTrackForm
+                  track={t}
+                  onDone={() => {
+                    setEditing(null)
+                    tracks.reload()
+                  }}
+                />
+              )}
             </li>
           ))}
         </ul>
         {tracks.data && tracks.data.items.length === 0 && <Muted>ما في أغاني هون.</Muted>}
       </Card>
     </div>
+  )
+}
+
+function EditTrackForm({ track, onDone }: { track: Track; onDone: () => void }) {
+  const [title, setTitle] = useState(track.title)
+  const [artist, setArtist] = useState(track.artist ?? '')
+  const [license, setLicense] = useState(track.licenseSource)
+  const [licenseUrl, setLicenseUrl] = useState(track.licenseUrl ?? '')
+  const action = useAction()
+
+  async function submit(e: { preventDefault: () => void }) {
+    e.preventDefault()
+    const ok = await action.run(() =>
+      api(`/api/v1/tracks/${track.id}`, {
+        method: 'PUT',
+        json: { title, artist: artist || null, licenseSource: license, licenseUrl: licenseUrl || null },
+      }),
+    )
+    if (ok) onDone()
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="grid w-full gap-3 rounded-xl bg-kofiyeh-cream/[0.03] p-4 sm:grid-cols-2">
+      <Field label="العنوان" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} />
+      <Field label="الفنان" value={artist} onChange={(e) => setArtist(e.target.value)} maxLength={200} />
+      <Field label="مصدر الترخيص" value={license} onChange={(e) => setLicense(e.target.value)} required maxLength={200} />
+      <Field label="رابط الترخيص (اختياري)" type="url" dir="ltr" value={licenseUrl} onChange={(e) => setLicenseUrl(e.target.value)} maxLength={500} />
+      <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+        <Button type="submit" tone="primary" disabled={action.busy}>
+          حفظ
+        </Button>
+        <Button onClick={onDone}>إلغاء</Button>
+        <ErrorText>{action.error}</ErrorText>
+      </div>
+    </form>
   )
 }
 
