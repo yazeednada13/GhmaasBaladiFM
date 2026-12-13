@@ -17,7 +17,8 @@ const STOPS = [
 const DIAL_MIN = 87.5
 const DIAL_MAX = 108
 
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// Guarded: some environments (tests, very old browsers) have no matchMedia.
+const prefersReducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Adds .is-visible to an element the first time it scrolls into view. */
 function useReveal() {
