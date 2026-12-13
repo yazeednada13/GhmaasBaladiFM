@@ -16,10 +16,11 @@
 
 ## For content managers (غرفة التحكم `/admin`)
 - **Upload** (المكتبة): MP3, AAC or M4A up to 25 MB. The license source is mandatory; only broadcast music you are licensed to play. The duration is measured by the server.
-- **Build a playlist** (قوائم التشغيل): add tracks, reorder with ↑ ↓, then **حفظ الترتيب**. Saving does not change what is on air.
+- **Build a playlist** (قوائم التشغيل): add tracks, reorder by dragging (or ↑ ↓ from the keyboard), then **حفظ الترتيب**. Saving does not change what is on air.
 - **Put it on air** (البث → انشر): the new playlist starts in all branches **when the current song ends**, so no song is cut.
 - **Skip** switches every branch to the next song immediately. **Pause / resume** stops and restarts the broadcast from the same point.
-- **Opening hours**: set per day, in Amman time. A closing time after midnight is allowed.
+- **Edit a track** (المكتبة → تعديل): title, artist and license details.
+- **Opening hours**: set per day, in Amman time. A closing time after midnight is allowed. While `Seed__AlwaysOpen` is `true` (the default, so reviewers can test at any hour) the station is reset to 24/7 at every start; set it to `false` to keep real hours.
 - **Live monitor** (المراقبة الحية): connected devices, their drift, and which branches are online. **Audit log** (السجل): who changed what.
 - Access: anyone with the `/admin` link can **view** the console (handy for reviewers, no account needed); only a signed-in **Admin** can change anything. Visitors see "admin" instead of account emails in the audit log.
 
@@ -33,6 +34,7 @@ Push to `main` → GitHub Actions (build, tests including PostgreSQL integration
 | `ConnectionStrings__Database` | Neon connection string (`postgresql://…` URL accepted) |
 | `Database__RunMigrationsOnStartup` | `true` |
 | `Seed__Admin__Email` / `Seed__Admin__Password` | Admin account, created on first start |
+| `Seed__AlwaysOpen` | `true` (default): broadcast 24/7 for the evaluation; `false`: use the opening hours |
 | `Seed__Viewer__Email` / `Seed__Viewer__Password` | Optional read-only account (not needed: the console is viewable without login) |
 | `Storage__R2__AccountId`, `…__AccessKeyId`, `…__SecretAccessKey`, `…__Bucket`, `…__PublicBaseUrl` | Cloudflare R2; when all five are set, R2 is used automatically |
 
@@ -46,7 +48,7 @@ Secrets live only in Render's environment and local user-secrets, never in the r
 ### Common issues
 | Symptom | Cause | Fix |
 |---|---|---|
-| First page load takes ~1 minute | Free instance was asleep | Add the keep-alive ping (cron-job.org, every 10 min, `/health/live`) |
+| First page load takes ~1 minute | Free instance was asleep | The `Keep alive` GitHub workflow pings `/health/live` every 10 min; check it is enabled under Actions (GitHub pauses scheduled workflows after 60 days without commits) |
 | `/health/ready` is 503 | Database or storage unreachable | Check the Neon project and the env vars; see the logs |
 | Uploaded tracks disappear after a restart | R2 not configured (local disk is ephemeral) | Configure R2, re-upload |
 | Admin sign-in returns 423 | 5 wrong passwords | Wait 5 minutes |
