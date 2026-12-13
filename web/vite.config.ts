@@ -21,6 +21,8 @@ export default defineConfig({
     // No public source maps in production.
     sourcemap: false,
     target: 'es2022',
+    // Never inline fonts as data: URLs; the CSP only allows fonts from 'self'.
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
   },
   test: {
     environment: 'jsdom',
