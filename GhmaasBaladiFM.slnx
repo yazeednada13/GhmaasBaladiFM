@@ -6,6 +6,7 @@
     <Project Path="src/GhmaasBaladi.Api/GhmaasBaladi.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/GhmaasBaladi.Domain.Tests/GhmaasBaladi.Domain.Tests.csproj" />
     <Project Path="tests/GhmaasBaladi.Api.IntegrationTests/GhmaasBaladi.Api.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">

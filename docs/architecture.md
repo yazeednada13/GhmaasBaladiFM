@@ -28,3 +28,28 @@ GitHub push ─► Actions CI ─► Render auto-deploy (after checks pass)
 | `GhmaasBaladi.Application` | Use-case services, DTOs, ports (repositories, storage, notifier) | Domain |
 | `GhmaasBaladi.Infrastructure` | EF Core, R2 storage, audio metadata, identity | Application |
 | `GhmaasBaladi.Api` | HTTP endpoints, SignalR hub, auth, hosting the SPA | Infrastructure (composition root) |
+
+## Domain model (Phase 1)
+All broadcast rules live in `GhmaasBaladi.Domain` as pure code with no I/O, so they are unit-tested exhaustively.
+
+| Type | Role |
+|---|---|
+| `Track`, `TrackLicense` | A library audio file: title, artist, server-measured duration, storage key, format, and where the right to broadcast it comes from. Tracks are archived, never deleted. |
+| `Playlist` | An editable, ordered list of tracks. Editing it never changes what is on air. |
+| `Branch` | A restaurant branch, identified by a short code for the live dashboard. Playback never requires one. |
+| `OperatingSchedule`, `OperatingWindow` | Weekly opening hours in local time (`Asia/Amman`). Windows may run past midnight; DST is handled by the time zone rules. |
+| `BroadcastProgram` | An **immutable snapshot** of a rotation (track ids + durations) anchored at a UTC instant and a start position. Every change creates a new program, so history is never rewritten. |
+| `BroadcastTimeline` | Pure math for one program: which track plays at any instant, at what offset, and the list of upcoming segments. Air time only accumulates while open, so the rotation continues each morning where it stopped. |
+| `StationTimeline` | Stitches the station's programs together: each is on air from its anchor until the next program's anchor or a pause. |
+| `Station` | The aggregate every control action goes through. |
+
+### Control semantics
+| Action | Effect |
+|---|---|
+| **Publish** | Starts when the track playing now ends, so no song is cut mid-way. While closed, paused or before anything has aired, it starts from its first track at the next moment of air time. A second publish before the boundary replaces the pending one. |
+| **Skip** | Immediate: the next track starts now. If a publish is waiting, skip starts the published rotation now. |
+| **Pause / Resume** | Stops the broadcast; resume continues from the exact point it stopped. A publish made while paused starts on resume. |
+| **Change hours** | Re-anchors the current program at its current position, so shorter or longer hours do not recompute (and jump) the past. A pending publish moves to the new end of the current track. |
+
+### Why "segments"
+A player does not ask "what is playing?" once; it receives a list of `(track, startsAt, endsAt, offsetAtStart)` segments for the next couple of hours and schedules them against the server clock. A track cut by closing time appears as two segments, the second starting at the next opening with the remaining offset. Two devices that ask at different moments receive identical segments (this is tested), which is what keeps every branch on the same song.
