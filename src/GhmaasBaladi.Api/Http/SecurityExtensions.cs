@@ -12,7 +12,10 @@ internal static class Policies
     /// <summary>Change content or the broadcast.</summary>
     public const string Admin = "Admin";
 
-    /// <summary>Read the admin console (Admin or the read-only Viewer).</summary>
+    /// <summary>
+    /// Read the admin console. Open to everyone, so the console can be shared as a plain link (no account needed);
+    /// every change still requires <see cref="Admin"/>.
+    /// </summary>
     public const string Console = "Console";
 
     public const string LoginRateLimit = "login";
@@ -56,7 +59,7 @@ internal static class SecurityExtensions
 
         services.AddAuthorizationBuilder()
             .AddPolicy(Policies.Admin, policy => policy.RequireRole(Roles.Admin))
-            .AddPolicy(Policies.Console, policy => policy.RequireRole(Roles.Admin, Roles.Viewer));
+            .AddPolicy(Policies.Console, policy => policy.RequireAssertion(_ => true));
 
         services.AddRateLimiter(options =>
         {

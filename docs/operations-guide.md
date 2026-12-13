@@ -21,7 +21,7 @@
 - **Skip** switches every branch to the next song immediately. **Pause / resume** stops and restarts the broadcast from the same point.
 - **Opening hours**: set per day, in Amman time. A closing time after midnight is allowed.
 - **Live monitor** (المراقبة الحية): connected devices, their drift, and which branches are online. **Audit log** (السجل): who changed what.
-- Roles: **Admin** can change everything; **Viewer** can see everything but change nothing.
+- Access: anyone with the `/admin` link can **view** the console (handy for reviewers, no account needed); only a signed-in **Admin** can change anything. Visitors see "admin" instead of account emails in the audit log.
 
 ## For the technical operator
 ### Deploy
@@ -33,7 +33,7 @@ Push to `main` → GitHub Actions (build, tests including PostgreSQL integration
 | `ConnectionStrings__Database` | Neon connection string (`postgresql://…` URL accepted) |
 | `Database__RunMigrationsOnStartup` | `true` |
 | `Seed__Admin__Email` / `Seed__Admin__Password` | Admin account, created on first start |
-| `Seed__Viewer__Email` / `Seed__Viewer__Password` | Read-only account for reviewers |
+| `Seed__Viewer__Email` / `Seed__Viewer__Password` | Optional read-only account (not needed: the console is viewable without login) |
 | `Storage__R2__AccountId`, `…__AccessKeyId`, `…__SecretAccessKey`, `…__Bucket`, `…__PublicBaseUrl` | Cloudflare R2; when all five are set, R2 is used automatically |
 
 Secrets live only in Render's environment and local user-secrets, never in the repository.

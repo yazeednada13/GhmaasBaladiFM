@@ -51,7 +51,9 @@ public sealed class BroadcastApiTests(ApiFactory factory) : IClassFixture<ApiFac
         using var anonymous = await factory.CreateClientAsync();
         using var viewer = await factory.CreateClientAsync(ApiFactory.ViewerEmail);
 
-        (await anonymous.GetAsync("/api/v1/playlists", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        // The console is viewable from a plain link; changes need an admin.
+        (await anonymous.GetAsync("/api/v1/playlists", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await anonymous.PostAsJsonAsync("/api/v1/playlists", new { name = "x" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await viewer.GetAsync("/api/v1/playlists", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await viewer.PostAsJsonAsync("/api/v1/playlists", new { name = "x" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }

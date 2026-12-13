@@ -21,20 +21,36 @@ type TabId = (typeof TABS)[number]['id']
 export function AdminPage() {
   const me = useLoad<Me>('/api/v1/auth/me')
   const [tab, setTab] = useState<TabId>('broadcast')
+  const [signingIn, setSigningIn] = useState(false)
 
   if (me.loading) return <Shell>…</Shell>
-  if (!me.data) return <Login onSignedIn={me.reload} />
+  if (signingIn && !me.data) {
+    return (
+      <Login
+        onSignedIn={() => {
+          setSigningIn(false)
+          me.reload()
+        }}
+        onCancel={() => setSigningIn(false)}
+      />
+    )
+  }
 
-  const canEdit = me.data.canEdit
+  // Anyone with the link can look around (read-only); changes need an admin sign-in.
+  const canEdit = me.data?.canEdit ?? false
   return (
     <Shell
       user={
         <div className="flex items-center gap-3 text-sm">
           <span className="text-kofiyeh-cream/70">
-            {me.data.displayName}
+            {me.data?.displayName}
             {!canEdit && <span className="ms-2 rounded bg-brass/20 px-1.5 py-0.5 text-xs text-brass">عرض فقط</span>}
           </span>
-          <Button onClick={() => void api('/api/v1/auth/logout', { method: 'POST' }).then(me.reload)}>خروج</Button>
+          {me.data ? (
+            <Button onClick={() => void api('/api/v1/auth/logout', { method: 'POST' }).then(me.reload)}>خروج</Button>
+          ) : (
+            <Button onClick={() => setSigningIn(true)}>دخول المشرف</Button>
+          )}
         </div>
       }
     >
@@ -78,7 +94,7 @@ function Shell({ children, user }: { children: React.ReactNode; user?: React.Rea
   )
 }
 
-function Login({ onSignedIn }: { onSignedIn: () => void }) {
+function Login({ onSignedIn, onCancel }: { onSignedIn: () => void; onCancel: () => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const action = useAction()
@@ -101,6 +117,9 @@ function Login({ onSignedIn }: { onSignedIn: () => void }) {
         <ErrorText>{action.error && (action.error.includes('401') ? 'البريد أو كلمة المرور غلط' : action.error)}</ErrorText>
         <Button tone="primary" type="submit" disabled={action.busy} className="w-full py-2.5">
           دخول
+        </Button>
+        <Button onClick={onCancel} className="w-full">
+          رجوع للعرض فقط
         </Button>
       </form>
     </main>

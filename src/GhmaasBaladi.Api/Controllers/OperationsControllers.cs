@@ -85,7 +85,10 @@ public sealed class DashboardController(LiveMonitor monitor, IBranchRepository b
     public async Task<IActionResult> Audit([FromQuery] int take = 50, CancellationToken cancellationToken = default)
     {
         var entries = await audit.RecentAsync(Math.Clamp(take, 1, 200), cancellationToken);
-        return Ok(entries.Select(e => new AuditDto(e.OccurredAt, e.Actor, e.Action, e.EntityType, e.EntityId, e.Details)));
+        // The console is publicly viewable: only admins see who (which account) made each change.
+        var showActors = User.IsInRole(Roles.Admin);
+        return Ok(entries.Select(e => new AuditDto(
+            e.OccurredAt, showActors || e.Actor == "system" ? e.Actor : "admin", e.Action, e.EntityType, e.EntityId, e.Details)));
     }
 }
 

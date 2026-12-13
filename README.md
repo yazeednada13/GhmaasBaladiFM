@@ -11,7 +11,7 @@ A centrally controlled online radio for the Ghmaas Baladi restaurant branches: *
 |---|---|
 | `/live` | The branch player. Open it on **two or more devices**, tap **شغّل الراديو** on each: they play the same song at the same position. "تفاصيل المزامنة" shows each device's measured drift in milliseconds. |
 | `/live?branch=AMM-01` | The same player, registered as a specific branch (links are listed in the admin console). |
-| `/admin` | The control room. A read-only **Viewer** account is provided to the committee separately. |
+| `/admin` | The control room. Opens **read-only without any login**, so it can be shared as a plain link; changes require the admin sign-in. |
 
 The free instance sleeps after 15 minutes without traffic, so the first request after a quiet period can take about a minute. Music that is already playing does not depend on the server.
 
