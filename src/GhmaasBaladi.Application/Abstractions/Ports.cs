@@ -12,6 +12,8 @@ public interface IAudioStorage
 
     Task DeleteAsync(string storageKey, CancellationToken cancellationToken);
 
+    Task<bool> ExistsAsync(string storageKey, CancellationToken cancellationToken);
+
     Task<bool> IsReachableAsync(CancellationToken cancellationToken);
 }
 

@@ -1,4 +1,5 @@
 using GhmaasBaladi.Application.Abstractions;
+using GhmaasBaladi.Infrastructure.Audio;
 using GhmaasBaladi.Infrastructure.Identity;
 using GhmaasBaladi.Infrastructure.Persistence;
 using GhmaasBaladi.Infrastructure.Persistence.Repositories;
@@ -54,9 +55,31 @@ public static class DependencyInjection
             ? storage.Local.RootPath
             : Path.Combine(environment.ContentRootPath, storage.Local.RootPath);
         services.AddSingleton(new LocalAudioStorage(localRoot, storage.Local.RequestPath));
-        services.AddSingleton<IAudioStorage>(sp => sp.GetRequiredService<LocalAudioStorage>());
 
-        services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
+        // Cloudflare R2 when its settings are complete (and not explicitly overridden); local disk otherwise.
+        var r2 = configuration.GetSection($"{StorageOptions.SectionName}:R2").Get<R2StorageOptions>() ?? new R2StorageOptions();
+        var useR2 = !string.Equals(storage.Provider, "local", StringComparison.OrdinalIgnoreCase) && r2.IsConfigured;
+        if (string.Equals(storage.Provider, "r2", StringComparison.OrdinalIgnoreCase) && !r2.IsConfigured)
+        {
+            throw new InvalidOperationException("Storage:Provider is r2 but the Storage:R2 settings are incomplete.");
+        }
+
+        if (useR2)
+        {
+            services.AddSingleton(new R2AudioStorage(r2));
+            services.AddSingleton<IAudioStorage>(sp => sp.GetRequiredService<R2AudioStorage>());
+        }
+        else
+        {
+            services.AddSingleton<IAudioStorage>(sp => sp.GetRequiredService<LocalAudioStorage>());
+        }
+
+        services.AddSingleton<IAudioMetadataReader, AudioMetadataReader>();
+        services.AddScoped<ISeedContributor, SeedLibraryContributor>();
+
+        services.AddHealthChecks()
+            .AddDbContextCheck<AppDbContext>("database", tags: ["ready"])
+            .AddCheck<StorageHealthCheck>("storage", tags: ["ready"]);
 
         return services;
     }

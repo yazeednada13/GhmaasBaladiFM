@@ -27,6 +27,15 @@ public sealed class SeedOptions
 
     /// <summary>Daily closing time (local), HH:mm; 00:00 means midnight.</summary>
     public string Closes { get; set; } = "00:00";
+
+    /// <summary>
+    /// Folder with the bundled music library (<c>manifest.json</c> plus audio files). Relative paths resolve against
+    /// the content root. Missing folder: nothing is seeded.
+    /// </summary>
+    public string LibraryPath { get; set; } = "seed-music";
+
+    /// <summary>On a fresh database, build a playlist from the bundled library and put it on air.</summary>
+    public bool PublishOnFirstRun { get; set; } = true;
 }
 
 /// <summary>A user created at startup if missing. Without a password nothing is created.</summary>

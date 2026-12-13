@@ -12,6 +12,10 @@
     <ProjectReference Include="..\GhmaasBaladi.Infrastructure\GhmaasBaladi.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Bundled original music library, seeded into storage on startup. -->
+    <None Include="seed-music\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="GhmaasBaladi.Api.IntegrationTests" />
   </ItemGroup>
 </Project>

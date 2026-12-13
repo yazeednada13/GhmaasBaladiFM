@@ -18,6 +18,7 @@ public static class DependencyInjection
 
         services.AddScoped<BroadcastService>();
         services.AddScoped<TrackService>();
+        services.AddScoped<TrackUploadService>();
         services.AddScoped<PlaylistService>();
         services.AddScoped<BranchService>();
         services.AddSingleton<LiveMonitor>();
