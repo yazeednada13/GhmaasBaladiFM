@@ -8,15 +8,15 @@ public sealed class ProgrammingTests
     private static readonly IReadOnlyList<DaypartSlot> Slots = ProgrammingOptions.DefaultSlots;
 
     [Theory]
-    [InlineData("08:00", 0)]
-    [InlineData("09:59", 0)]
-    [InlineData("10:00", 1)]
+    [InlineData("10:00", 0)]
+    [InlineData("11:59", 0)] // the first two hours after opening
+    [InlineData("12:00", 1)]
     [InlineData("16:30", 2)]
-    [InlineData("20:59", 3)]
-    [InlineData("21:00", 4)]
-    [InlineData("23:59", 4)]
-    [InlineData("00:00", 4)] // the evening daypart runs past midnight
-    [InlineData("07:59", 4)]
+    [InlineData("22:59", 3)]
+    [InlineData("23:00", 4)]
+    [InlineData("00:00", 4)] // the night daypart runs past midnight
+    [InlineData("06:00", 4)]
+    [InlineData("09:59", 4)]
     public void The_running_daypart_is_the_last_one_that_started(string local, int expected) =>
         ProgrammingService.CurrentIndex(Slots, TimeOnly.Parse(local, System.Globalization.CultureInfo.InvariantCulture)).ShouldBe(expected);
 

@@ -2,28 +2,26 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../shared/api'
 import { BrandLogo } from '../../shared/BrandLogo'
-import { JordanMap, Landmarks } from '../../shared/art'
+import { Landmarks } from '../../shared/art'
+import { BRANCHES } from '../../shared/branches'
 import type { NowPlaying } from '../../shared/types'
 import { VintageRadio } from '../../shared/VintageRadio'
 
-/** Stops on the tuner: the needle visits Jordanian cities before locking onto the station. */
+/** Stops on the tuner: the needle visits the branches before locking onto the station. */
 const STOPS = [
-  { freq: 88.4, label: 'إذاعة عمّان' },
-  { freq: 90.2, label: 'صوت إربد' },
-  { freq: 92.6, label: 'الزرقاء' },
-  { freq: 94.1, label: 'جرش' },
-  { freq: 96.3, label: 'البترا' },
-  { freq: 104.7, label: 'العقبة' },
+  { freq: 89.3, label: 'فرع طبربور' },
+  { freq: 93.8, label: 'فرع شارع مكة' },
+  { freq: 104.2, label: 'فرع المدينة المنورة' },
   { freq: 99.5, label: 'غماس بلدي FM' },
 ] as const
 const DIAL_MIN = 87.5
 const DIAL_MAX = 108
 const dialAt = (freq: number) => (freq - DIAL_MIN) / (DIAL_MAX - DIAL_MIN)
 const DIAL_MARKS = [
-  { at: dialAt(88.4), label: 'عمّان' },
-  { at: dialAt(94.1), label: 'جرش' },
+  { at: dialAt(89.3), label: 'طبربور' },
+  { at: dialAt(93.8), label: 'مكة' },
   { at: dialAt(99.5), label: 'غماس' },
-  { at: dialAt(104.7), label: 'العقبة' },
+  { at: dialAt(104.2), label: 'المدينة' },
 ]
 
 // Guarded: some environments (tests, very old browsers) have no matchMedia.
@@ -79,24 +77,53 @@ export function HomePage() {
       <div className="fringe -mt-px bg-paper" aria-hidden />
       <OnAirRibbon title={onAir} />
 
-      {/* The idea: one studio, every branch */}
+      {/* The real branches, all on one broadcast */}
       <section className="relative bg-coffee text-paper">
         <div className="bg-shemagh pointer-events-none absolute inset-0 opacity-[0.05]" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 py-24 md:grid-cols-[1fr_1.1fr] md:py-32">
-          <div className="max-w-md space-y-6">
-            <h2 className="font-display text-4xl leading-[1.35] sm:text-5xl">من عمّان لكل فرع، بخيط واحد</h2>
+        <div className="relative mx-auto max-w-6xl px-6 py-24 md:py-28">
+          <div className="max-w-xl space-y-5">
+            <h2 className="font-display text-4xl leading-[1.35] sm:text-5xl">تلات فروع بعمّان، وراديو واحد</h2>
             <p className="text-lg leading-loose text-paper/75">
               بدل ما كل فرع يشغّل على مزاجه، في استوديو واحد بيحدد شو بينسمع. الفروع بتفتح رابط واحد، والسيرفر بحكيلها أي
               أغنية وعند أي ثانية بالزبط.
             </p>
-            <p className="flex items-center gap-3 text-sm text-sadu">
-              <span className="size-2 rotate-45 bg-sadu" aria-hidden />
-              كل نقطة على الخريطة فرع، وكل خيط أحمر هو البث نفسه
-            </p>
           </div>
-          <div ref={reveal}>
-            <JordanMap className="mx-auto w-full max-w-md" />
-          </div>
+          <ul ref={reveal} className="mt-12 grid gap-5 md:grid-cols-3">
+            {BRANCHES.map((b) => (
+              <li key={b.code} className="relative overflow-hidden rounded-3xl border border-paper/10 bg-coffee-light p-6">
+                <div className="absolute inset-x-0 top-0 h-1.5 bg-shemagh-red" aria-hidden />
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-sadu">فرع</p>
+                    <h3 className="font-display text-3xl">{b.name}</h3>
+                  </div>
+                  <p className="flex items-center gap-1 rounded-full bg-paper/10 px-3 py-1 text-sm tabular-nums" aria-label={`التقييم ${b.rating} من 5`}>
+                    <span className="text-sadu" aria-hidden>
+                      ★
+                    </span>
+                    {b.rating.toFixed(1)}
+                  </p>
+                </div>
+                <dl className="mt-5 space-y-2 text-sm text-paper/80">
+                  <div className="flex gap-2">
+                    <dt className="text-sadu">العنوان</dt>
+                    <dd>{b.address}</dd>
+                  </div>
+                  <div className="flex gap-2">
+                    <dt className="text-sadu">الدوام</dt>
+                    <dd>{b.hours}</dd>
+                  </div>
+                </dl>
+                <ul className="mt-5 flex flex-wrap gap-2">
+                  {b.highlights.map((h) => (
+                    <li key={h} className="rounded-full bg-shemagh-red/20 px-3 py-1 text-xs ring-1 ring-shemagh-red/40">
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
         </div>
         <div className="band-sadu" aria-hidden />
       </section>
@@ -112,11 +139,11 @@ export function HomePage() {
             </p>
           </div>
           <div className="relative flex items-center justify-center gap-6 sm:gap-10">
-            <Phone city="إربد" tilt={-4} />
+            <Phone city="طبربور" tilt={-4} />
             <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-flag-green px-3 py-1 text-xs font-bold text-paper shadow-lg" dir="ltr">
               Δ 0.04s
             </span>
-            <Phone city="العقبة" tilt={4} />
+            <Phone city="المدينة المنورة" tilt={4} />
           </div>
         </div>
       </section>
@@ -207,7 +234,7 @@ function Hero() {
             <span className="mt-2 block text-[clamp(1.6rem,5vw,2.6rem)] text-shemagh-red">راديو الفروع كلها</span>
           </h1>
           <p className="mx-auto max-w-md text-lg leading-loose text-ink/75 md:mx-0">
-            نفس الأغنية بنفس الثانية، من إربد للعقبة. بث واحد بيطلع من عمّان وبيوصل كل فرع، بلمسة زر وحدة.
+            نفس الأغنية بنفس الثانية بطبربور وشارع مكة والمدينة المنورة. بث واحد بيوصل كل الفروع، بلمسة زر وحدة.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 md:justify-start">
             <Link

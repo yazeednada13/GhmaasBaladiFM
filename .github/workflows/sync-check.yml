@@ -1,0 +1,31 @@
+name: Sync check from other locations
+
+# Runs the branch-player simulation from GitHub's servers (Linux, Windows and macOS machines in different data
+# centres) at the same time, so their results can be compared with a run from Jordan. Started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      at:
+        description: First instant to compare (ISO, UTC), the same one given to the local run
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Simulate a branch player
+        env:
+          SYNC_AT: ${{ inputs.at }}
+          SYNC_LOCATION: GitHub ${{ matrix.os }} (${{ runner.os }})
+        run: node tools/sync-check/sync-check.mjs https://ghmaas-baladi-fm.onrender.com

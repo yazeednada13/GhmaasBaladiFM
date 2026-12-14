@@ -1,7 +1,8 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { api } from '../../shared/api'
 import { Link, useSearchParams } from 'react-router'
 import { BrandLogo } from '../../shared/BrandLogo'
+import { branchByCode } from '../../shared/branches'
 import { formatAmmanTime, formatDuration } from '../../shared/format'
 import { VintageRadio, type Lamp } from '../../shared/VintageRadio'
 import { SyncPlayer, type PlayerState } from './engine/SyncPlayer'
@@ -31,7 +32,7 @@ const SAYINGS = [
   'على راسي، طلبك جاهز',
   'زيدها شطّة يا معلّم!',
   'نفس الأغنية بكل الفروع',
-  'من إربد للعقبة، سمّعنا',
+  'من طبربور لشارع مكة، سمّعنا',
   'هيك الأكل البلدي ولا بلاش',
   'الله يعطيكم العافية',
 ]
@@ -62,7 +63,16 @@ function useSaying(active: boolean) {
   return index
 }
 
+interface DaypartTrack {
+  id: string
+  title: string
+  artist: string | null
+  durationMs: number
+  audioUrl: string
+}
+
 interface Daypart {
+  tracks: DaypartTrack[]
   name: string
   description: string
   start: string
@@ -95,6 +105,52 @@ function useProgramming() {
   return programming
 }
 
+interface Preview {
+  slot: number
+  track: number
+}
+
+/**
+ * Plays a daypart's songs from the start, on this device only, so anyone can hear what each daypart sounds like
+ * before its time comes. It is not the broadcast: the live radio stops while a preview plays.
+ */
+function useDaypartPreview(slots: Daypart[] | undefined) {
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const [preview, setPreview] = useState<Preview | null>(null)
+
+  useEffect(() => () => audio.current?.pause(), [])
+
+  useEffect(() => {
+    const el = audio.current
+    if (!el) return
+    if (!preview) {
+      el.pause()
+      return
+    }
+    const track = slots?.[preview.slot]?.tracks[preview.track]
+    if (!track) return
+    el.src = track.audioUrl
+    void el.play().catch(() => setPreview(null))
+  }, [preview, slots])
+
+  const play = (slot: number) => {
+    audio.current ??= new Audio()
+    audio.current.onended = () =>
+      setPreview((p) => {
+        const count = p ? (slots?.[p.slot]?.tracks.length ?? 0) : 0
+        return p && count > 0 ? { slot: p.slot, track: (p.track + 1) % count } : null
+      })
+    setPreview({ slot, track: 0 })
+  }
+  const next = () =>
+    setPreview((p) => {
+      const count = p ? (slots?.[p.slot]?.tracks.length ?? 0) : 0
+      return p && count > 0 ? { slot: p.slot, track: (p.track + 1) % count } : p
+    })
+  const stop = () => setPreview(null)
+  return { preview, play, next, stop }
+}
+
 /** The branch player: one tap to start, then it follows the central broadcast on its own all day. */
 export function LivePage() {
   const [params] = useSearchParams()
@@ -108,6 +164,7 @@ export function LivePage() {
   const clock = useAmmanClock()
   const programming = useProgramming()
   const daypart = programming?.slots[programming.currentIndex]
+  const preview = useDaypartPreview(programming?.slots)
 
   useEffect(() => () => void player.stop(), [player])
 
@@ -120,7 +177,14 @@ export function LivePage() {
   const inSync = state.driftMs !== null && Math.abs(state.driftMs) < 150
   const lamp: Lamp = idle ? 'off' : playing && inSync ? 'green' : 'amber'
   const lampLabel = idle ? 'مطفي' : lamp === 'green' ? 'متزامن' : 'عم نضبط'
-  const toggle = () => void (idle ? player.start() : player.stop())
+  const toggle = () => {
+    if (idle) preview.stop()
+    void (idle ? player.start() : player.stop())
+  }
+  const listenTo = (slot: number) => {
+    if (!idle) void player.stop()
+    preview.play(slot)
+  }
 
   return (
     <main className="relative flex min-h-dvh flex-col overflow-x-clip bg-coffee text-paper">
@@ -141,7 +205,7 @@ export function LivePage() {
               <span className="size-1.5 rounded-full bg-sadu" aria-hidden />
               الساعة بعمّان {clock}
             </span>
-            {branch && <span className="rounded-full border border-sadu/50 px-3 py-1.5 text-sadu">فرع {branch}</span>}
+            {branch && <span className="rounded-full border border-sadu/50 px-3 py-1.5 text-sadu">فرع {branchByCode(branch)?.name ?? branch}</span>}
           </div>
         </div>
       </header>
@@ -219,7 +283,9 @@ export function LivePage() {
         </div>
       </section>
 
-      {programming && programming.slots.length > 0 && <DayProgram slots={programming.slots} />}
+      {programming && programming.slots.length > 0 && (
+        <DayProgram slots={programming.slots} preview={preview.preview} onListen={listenTo} onNext={preview.next} onStop={preview.stop} />
+      )}
 
       {/* Details under the counter */}
       <section className="relative flex-1 bg-coffee">
@@ -301,7 +367,17 @@ function PowerButton({ on, onClick }: { on: boolean; onClick: () => void }) {
 }
 
 /** Today's dayparts as a strip of radio-program cards, with the one on air lit up. */
-function DayProgram({ slots }: { slots: Daypart[] }) {
+interface DayProgramProps {
+  slots: Daypart[]
+  preview: Preview | null
+  onListen: (slot: number) => void
+  onNext: () => void
+  onStop: () => void
+}
+
+function DayProgram({ slots, preview, onListen, onNext, onStop }: DayProgramProps) {
+  const previewing = preview ? slots[preview.slot] : undefined
+  const previewTrack = preview ? previewing?.tracks[preview.track] : undefined
   return (
     <section className="relative bg-coffee-light" aria-labelledby="day-program">
       <div className="bg-shemagh-cream absolute inset-0 opacity-[0.03]" aria-hidden />
@@ -309,9 +385,33 @@ function DayProgram({ slots }: { slots: Daypart[] }) {
         <h2 id="day-program" className="font-display text-2xl text-paper">
           برنامج اليوم
         </h2>
-        <p className="text-sm text-paper/60">نفس البرنامج بكل الفروع، وبيتبدّل لحاله مع آخر أغنية بكل فقرة.</p>
+        <p className="text-sm text-paper/60">نفس البرنامج بكل الفروع، وبيتبدّل لحاله مع آخر أغنية بكل فقرة. بدك تعرف شو بكل فقرة؟ اسمعها من هون.</p>
+        {previewing && previewTrack && (
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-sadu/40 bg-coffee px-4 py-3" role="status">
+            <span className="flex size-8 items-center justify-center rounded-full bg-sadu text-coffee" aria-hidden>
+              ♪
+            </span>
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="text-sadu">معاينة فقرة {previewing.name}</span>
+              <span className="mx-2 text-paper/40">|</span>
+              <span className="font-display text-base">{previewTrack.title.split(' · ')[0]}</span>
+              <span className="ms-2 text-xs text-paper/50">
+                ({preview ? preview.track + 1 : 0} من {previewing.tracks.length})
+              </span>
+            </p>
+            <p className="w-full text-xs text-paper/50 sm:w-auto">هاي معاينة على جهازك بس، مش البث المباشر</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={onNext} className="rounded-full border border-paper/20 px-4 py-1.5 text-sm hover:border-paper/50">
+                الأغنية اللي بعدها
+              </button>
+              <button type="button" onClick={onStop} className="rounded-full bg-paper px-4 py-1.5 text-sm text-radio-red">
+                وقّف المعاينة
+              </button>
+            </div>
+          </div>
+        )}
         <ol className="mt-4 grid grid-flow-col auto-cols-[minmax(11rem,1fr)] gap-3 overflow-x-auto pb-2">
-          {slots.map((slot) => (
+          {slots.map((slot, index) => (
             <li
               key={slot.name}
               aria-current={slot.isCurrent ? 'true' : undefined}
@@ -332,6 +432,18 @@ function DayProgram({ slots }: { slots: Daypart[] }) {
                 </p>
                 <p className={`mt-2 font-display text-xl ${slot.isCurrent ? '' : 'text-paper'}`}>{slot.name}</p>
                 <p className={`mt-1 text-xs ${slot.isCurrent ? 'text-paper/85' : 'text-paper/55'}`}>{slot.description}</p>
+                <button
+                  type="button"
+                  onClick={() => onListen(index)}
+                  disabled={slot.tracks.length === 0}
+                  aria-pressed={preview?.slot === index}
+                  className={`mt-3 flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition disabled:opacity-40 ${
+                    slot.isCurrent ? 'bg-paper text-radio-red' : 'border border-paper/20 text-paper hover:border-sadu hover:text-sadu'
+                  }`}
+                >
+                  <span aria-hidden>{preview?.slot === index ? '♪' : '▶'}</span>
+                  {preview?.slot === index ? 'عم تسمعها' : `اسمع الفقرة (${slot.tracks.length} أغاني)`}
+                </button>
               </div>
             </li>
           ))}

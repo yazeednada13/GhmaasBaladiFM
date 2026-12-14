@@ -81,6 +81,7 @@ public static class DependencyInjection
         services.AddSingleton<IAudioMetadataReader, AudioMetadataReader>();
         services.AddScoped<ISeedContributor, SeedLibraryContributor>();
         services.AddScoped<ISeedContributor, DaypartPlaylistsContributor>();
+        services.AddScoped<ISeedContributor, BranchesContributor>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<AppDbContext>("database", tags: ["ready"])

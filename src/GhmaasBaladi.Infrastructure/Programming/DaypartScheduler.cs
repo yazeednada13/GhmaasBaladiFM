@@ -59,31 +59,37 @@ internal sealed partial class DaypartScheduler(
         }
 
         var index = ProgrammingService.CurrentIndex(settings.Slots, ProgrammingService.LocalTime(clock.GetUtcNow(), station.TimeZoneId));
-        if (index == _appliedSlot)
-        {
-            return;
-        }
-
         var slot = settings.Slots[index];
         var name = ProgrammingOptions.PlaylistName(slot);
-        var playlistId = await db.Playlists.Where(p => p.Name == name).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(cancellationToken);
-        if (playlistId is null)
+        var playlist = await db.Playlists.AsNoTracking().FirstOrDefaultAsync(p => p.Name == name, cancellationToken);
+        if (playlist is null)
         {
-            LogMissingPlaylist(logger, name);
+            if (index != _appliedSlot)
+            {
+                LogMissingPlaylist(logger, name);
+            }
+
             _appliedSlot = index;
             return;
         }
 
-        var latestSource = await db.BroadcastPrograms
+        var latest = await db.BroadcastPrograms.AsNoTracking()
             .Where(p => EF.Property<Guid>(p, "StationId") == station.Id)
             .OrderByDescending(p => p.Sequence)
-            .Select(p => p.SourcePlaylistId)
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (latestSource != playlistId)
+        var onAirSource = latest?.SourcePlaylistId;
+        var playlistTracks = playlist.Items.OrderBy(i => i.Position).Select(i => i.TrackId);
+        var changedSongs = onAirSource == playlist.Id && latest is not null && !latest.Items.Select(i => i.TrackId).SequenceEqual(playlistTracks);
+
+        // A new daypart, or the daypart's playlist was edited. Within the same daypart a manual publish of another
+        // playlist is respected until the next daypart starts.
+        var newDaypart = index != _appliedSlot && onAirSource != playlist.Id;
+        if (newDaypart || changedSongs)
         {
+            var playlistId = playlist.Id;
             var broadcast = scope.ServiceProvider.GetRequiredService<BroadcastService>();
-            var published = await broadcast.PublishAsync(settings.StationSlug, playlistId.Value, Actor, cancellationToken);
+            var published = await broadcast.PublishAsync(settings.StationSlug, playlistId, Actor, cancellationToken);
             if (published.IsFailure)
             {
                 LogPublishFailed(logger, slot.Name, published.Error.Message);
