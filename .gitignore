@@ -47,3 +47,6 @@ Thumbs.db
 
 # Locally stored audio (development fallback for object storage)
 **/data/media/
+
+# Source folder for the logo (the site uses web/public/brand/ghmaas-logo.jpg)
+GhmassBaladiLogo/

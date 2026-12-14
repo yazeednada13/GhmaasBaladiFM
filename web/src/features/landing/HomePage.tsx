@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../shared/api'
-import { JordanMap, Landmarks, LogoDisc } from '../../shared/art'
+import { BrandLogo } from '../../shared/BrandLogo'
+import { JordanMap, Landmarks } from '../../shared/art'
 import type { NowPlaying } from '../../shared/types'
 import { VintageRadio } from '../../shared/VintageRadio'
 
@@ -147,7 +148,7 @@ export function HomePage() {
       <section className="relative overflow-hidden bg-shemagh-red text-paper">
         <div className="bg-shemagh-cream pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden />
         <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-8 px-6 py-24 text-center">
-          <LogoDisc spinning className="size-24 drop-shadow-[0_8px_16px_rgb(30_22_17/0.4)]" />
+          <BrandLogo className="size-24 rounded-3xl drop-shadow-[0_8px_16px_rgb(30_22_17/0.4)]" />
           <h2 className="font-display text-4xl leading-snug sm:text-6xl">الصاج حامي والراديو شغّال</h2>
           <Link
             to="/live"
@@ -191,7 +192,7 @@ function Hero() {
 
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <Link to="/" className="flex items-center gap-2.5">
-          <LogoDisc className="size-10" />
+          <BrandLogo className="size-11 rounded-xl" />
           <span className="font-display text-lg text-ink">غماس بلدي FM</span>
         </Link>
         <Link to="/admin" className="rounded-full border-2 border-ink/15 px-4 py-1.5 text-sm text-ink/80 transition hover:border-shemagh-red hover:text-shemagh-red">
@@ -263,7 +264,7 @@ function Phone({ city, tilt }: { city: string; tilt: number }) {
     >
       <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-paper/15" />
       <p className="text-xs text-sadu">فرع {city}</p>
-      <LogoDisc spinning className="mx-auto my-3 size-20 sm:size-24" />
+      <BrandLogo className="mx-auto my-3 size-20 rounded-2xl sm:size-24" />
       <p className="truncate font-display text-sm text-paper">على الهوا</p>
       <div dir="ltr" className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-paper/15">
         <div className="h-full rounded-full bg-shemagh-red [animation:shared-playhead_9s_linear_infinite]" />

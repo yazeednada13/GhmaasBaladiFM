@@ -41,14 +41,14 @@ html {
 
 /* Shemagh weave: a red lattice with the small diamond knots of the red-and-white kufiya. */
 .bg-shemagh {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23c8102e' stroke-width='1.4'%3E%3Cpath d='M0 14h28M14 0v28'/%3E%3Cpath d='M14 9l5 5-5 5-5-5z' fill='%23c8102e'/%3E%3C/g%3E%3Cg fill='%23c8102e'%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='28' cy='0' r='2'/%3E%3Ccircle cx='0' cy='28' r='2'/%3E%3Ccircle cx='28' cy='28' r='2'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 28px 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23c8102e'%3E%3Cpath d='M0 .9h20M.9 0v20' stroke-width='1.8'/%3E%3Cpath d='M0 0l20 20M20 0L0 20' stroke-width='.9'/%3E%3C/g%3E%3Cg fill='%23c8102e'%3E%3Cpath d='M10 7.2l2.8 2.8-2.8 2.8-2.8-2.8z'/%3E%3Ccircle cx='5' cy='10' r='.9'/%3E%3Ccircle cx='15' cy='10' r='.9'/%3E%3Ccircle cx='10' cy='4.6' r='.9'/%3E%3Ccircle cx='10' cy='15.4' r='.9'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 20px 20px;
 }
 
 /* Shemagh weave in cream, for red surfaces. */
 .bg-shemagh-cream {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23f3e9d7' stroke-width='1.4'%3E%3Cpath d='M0 14h28M14 0v28'/%3E%3Cpath d='M14 9l5 5-5 5-5-5z' fill='%23f3e9d7'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 28px 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23f3e9d7'%3E%3Cpath d='M0 .9h20M.9 0v20' stroke-width='1.8'/%3E%3Cpath d='M0 0l20 20M20 0L0 20' stroke-width='.9'/%3E%3C/g%3E%3Cg fill='%23f3e9d7'%3E%3Cpath d='M10 7.2l2.8 2.8-2.8 2.8-2.8-2.8z'/%3E%3Ccircle cx='5' cy='10' r='.9'/%3E%3Ccircle cx='15' cy='10' r='.9'/%3E%3Ccircle cx='10' cy='4.6' r='.9'/%3E%3Ccircle cx='10' cy='15.4' r='.9'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 20px 20px;
 }
 
 /* Paper texture for the cream sections: fine fibres, like the printed menu. */
@@ -281,6 +281,175 @@ html {
   to {
     clip-path: polygon(-30% 0, 100% 0, 100% 100%, 0 100%);
   }
+}
+
+/* ---------- The /live stage: characters dance only while music plays ---------- */
+
+.nashmi-body,
+.nashmi-head,
+.nashmi-arm-l,
+.nashmi-arm-r {
+  transform-box: view-box;
+}
+.nashmi-body {
+  transform-origin: 70px 232px;
+  animation: n-breathe 4s ease-in-out infinite;
+}
+.nashmi-head {
+  transform-origin: 70px 100px;
+}
+.nashmi-arm-l {
+  transform-origin: 48px 110px;
+}
+.nashmi-arm-r {
+  transform-origin: 92px 110px;
+}
+.stage[data-playing='true'] .nashmi-body {
+  animation: n-bob 0.62s ease-in-out infinite;
+}
+.stage[data-playing='true'] .nashmi-head {
+  animation: n-nod 0.62s ease-in-out infinite;
+}
+.stage[data-playing='true'] .nashmi-arm-l {
+  animation: n-wave 1.24s ease-in-out infinite;
+}
+.stage[data-playing='true'] .nashmi-arm-r {
+  animation: n-lift 1.24s ease-in-out infinite;
+}
+.stage[data-playing='true'] .on-beat {
+  animation: hop 0.62s ease-in-out infinite;
+}
+
+@keyframes n-breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.012);
+  }
+}
+@keyframes n-bob {
+  0%,
+  50%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  25% {
+    transform: translateY(-5px) rotate(-2.5deg);
+  }
+  75% {
+    transform: translateY(-5px) rotate(2.5deg);
+  }
+}
+@keyframes n-nod {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(7deg);
+  }
+  75% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes n-wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(75deg);
+  }
+}
+@keyframes n-lift {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-28deg);
+  }
+}
+@keyframes hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes float {
+  from {
+    transform: translateY(0) rotate(-5deg);
+  }
+  to {
+    transform: translateY(-14px) rotate(5deg);
+  }
+}
+@keyframes steam {
+  from {
+    transform: translateY(0);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+}
+@keyframes flame {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(1.2);
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes bubble-in {
+  from {
+    transform: scale(0.6) translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.animate-float {
+  animation: float 4.5s ease-in-out infinite alternate;
+}
+.steam path {
+  animation: steam 2.4s ease-out infinite;
+}
+.steam path:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.steam path:nth-child(3) {
+  animation-delay: 1.6s;
+}
+.flame {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: flame 0.35s ease-in-out infinite alternate;
+}
+.bulb {
+  animation: twinkle 1.6s ease-in-out infinite alternate;
+}
+.animate-bubble {
+  animation: bubble-in 0.45s var(--ease-out-soft) both;
+  transform-origin: bottom right;
 }
 
 @media (prefers-reduced-motion: reduce) {

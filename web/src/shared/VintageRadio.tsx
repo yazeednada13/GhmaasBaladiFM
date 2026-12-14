@@ -1,3 +1,4 @@
+import { BrandEmblem } from './BrandLogo'
 import type { ReactNode } from 'react'
 
 export type Lamp = 'off' | 'amber' | 'green'
@@ -57,8 +58,8 @@ export function VintageRadio({ needle, marks = [], plate, plateKey, plateSub, la
             <div className={`bg-shemagh absolute -inset-2 opacity-80 ${playing ? 'animate-thump' : ''}`} aria-hidden />
             <div className="absolute inset-0 bg-[radial-gradient(circle,transparent_40%,rgb(30_22_17/0.25))]" aria-hidden />
             <div className="absolute inset-0 grid place-items-center">
-              <span className="grid size-[42%] place-items-center rounded-full bg-gradient-to-br from-[#e9c876] via-sadu to-[#8f6218] shadow-[0_3px_8px_rgb(30_22_17/0.45),inset_0_1px_0_rgb(255_255_255/0.5)]">
-                <span className="font-display text-[clamp(0.85rem,3.4vw,1.35rem)] leading-none text-radio-red">غماس</span>
+              <span className="grid size-[52%] place-items-center rounded-full bg-gradient-to-br from-[#e9c876] via-sadu to-[#8f6218] p-[5%] shadow-[0_3px_8px_rgb(30_22_17/0.45),inset_0_1px_0_rgb(255_255_255/0.5)]">
+                <BrandEmblem className="size-full" />
               </span>
             </div>
           </div>
