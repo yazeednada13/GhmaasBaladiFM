@@ -53,33 +53,72 @@ public sealed partial class DatabaseInitializer(
         }
     }
 
+    /// <summary>
+    /// Creates the configured user, or brings an existing one in line with the configuration: the settings on the
+    /// host (Render's environment) are the source of truth, so changing the password there and restarting resets
+    /// it, and a locked-out account is unlocked. Spaces copied around the values are ignored.
+    /// </summary>
     private async Task SeedUserAsync(SeedUser seed, string role)
     {
-        if (string.IsNullOrWhiteSpace(seed.Email) || string.IsNullOrWhiteSpace(seed.Password))
+        var email = seed.Email?.Trim();
+        var password = seed.Password?.Trim();
+        if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
         {
             LogSeedUserSkipped(logger, role);
             return;
         }
 
-        var user = await users.FindByEmailAsync(seed.Email);
+        var user = await users.FindByEmailAsync(email);
         if (user is null)
         {
             user = new AppUser
             {
                 Id = Guid.CreateVersion7(),
-                UserName = seed.Email,
-                Email = seed.Email,
+                UserName = email,
+                Email = email,
                 EmailConfirmed = true,
                 DisplayName = seed.DisplayName ?? role,
             };
 
-            var created = await users.CreateAsync(user, seed.Password);
+            var created = await users.CreateAsync(user, password);
             if (!created.Succeeded)
             {
                 // Never log the password; the codes say which rule failed.
                 LogSeedUserFailed(logger, role, string.Join(", ", created.Errors.Select(e => e.Code)));
                 return;
             }
+
+            LogSeedUserCreated(logger, role);
+        }
+        else if (!await users.CheckPasswordAsync(user, password))
+        {
+            // Check the new password against the rules first, so a bad value never leaves the account without one.
+            var errors = new List<IdentityError>();
+            foreach (var validator in users.PasswordValidators)
+            {
+                var check = await validator.ValidateAsync(users, user, password);
+                errors.AddRange(check.Errors);
+            }
+
+            var reset = errors.Count == 0 ? await users.RemovePasswordAsync(user) : IdentityResult.Failed([.. errors]);
+            if (reset.Succeeded)
+            {
+                reset = await users.AddPasswordAsync(user, password);
+            }
+
+            if (!reset.Succeeded)
+            {
+                LogSeedUserFailed(logger, role, string.Join(", ", reset.Errors.Select(e => e.Code)));
+                return;
+            }
+
+            LogSeedPasswordReset(logger, role);
+        }
+
+        if (await users.IsLockedOutAsync(user))
+        {
+            await users.SetLockoutEndDateAsync(user, null);
+            await users.ResetAccessFailedCountAsync(user);
         }
 
         if (!await users.IsInRoleAsync(user, role))
@@ -146,6 +185,12 @@ public sealed partial class DatabaseInitializer(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not create the {Role} seed user: {Errors}")]
     private static partial void LogSeedUserFailed(ILogger logger, string role, string errors);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Created the {Role} seed user")]
+    private static partial void LogSeedUserCreated(ILogger logger, string role);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The {Role} seed user's password was set from the configuration")]
+    private static partial void LogSeedPasswordReset(ILogger logger, string role);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Created station {Slug}")]
     private static partial void LogStationCreated(ILogger logger, string slug);
