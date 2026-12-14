@@ -424,7 +424,7 @@ function DayProgram({ slots, preview, onListen, onNext, onStop }: DayProgramProp
                     {slot.start} – {slot.end}
                   </span>
                   {slot.isCurrent && (
-                    <span className="flex items-center gap-1.5 rounded-full bg-paper/20 px-2 py-0.5" dir="rtl">
+                    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-paper/20 px-2 py-0.5" dir="rtl">
                       <span className="size-1.5 rounded-full bg-paper motion-safe:animate-pulse" aria-hidden />
                       على الهوا
                     </span>

@@ -16,6 +16,24 @@ A centrally controlled online radio for the Ghmaas Baladi restaurant branches: *
 
 The free instance sleeps after 15 minutes without traffic, so the first request after a quiet period can take about a minute. Music that is already playing does not depend on the server.
 
+### Testing sync from several places
+Run the branch-player simulation here and, at the same time, on GitHub's servers (Actions → "Sync check from other locations" → the same instant):
+
+```bash
+node tools/sync-check/sync-check.mjs https://ghmaas-baladi-fm.onrender.com "My location" 2026-12-14T02:48:00Z
+```
+
+Every place must name the same song and second for each instant. Result on 14 Dec 2026, instant 02:48–02:52 UTC:
+
+| Location | Clock error corrected | Uncertainty | Same song and second |
+|---|---|---|---|
+| Amman (local PC) | −5133 ms | ±51 ms | yes, all 5 instants |
+| GitHub Linux | −18 ms | ±55 ms | yes |
+| GitHub macOS | +471 ms | ±73 ms | yes |
+| GitHub Windows | +3 ms | ±81 ms | yes |
+
+The worst case between two of these places is the sum of their uncertainties (about 0.13 s); in a browser the measured drift is shown under "تفاصيل المزامنة".
+
 ### Testing sync on two devices
 1. Open `/live` on two phones (or a phone and a laptop) and start both.
 2. Both show the same track and progress; the green dot means the device is within 150 ms of the broadcast.

@@ -96,3 +96,13 @@ Using the front-end design skill, the AI rebuilt the home page and the player ar
 - **Songs:** the AI did not download commercial songs (Fairuz and others are copyrighted). Each daypart plays the bundled original music until licensed songs are added to its playlist, with no code change.
 - **Stickers:** the developer chose to take the meal photos from the restaurant's own Instagram menu highlight. The AI opened it in the browser with the developer's session, downloaded the four menu images, and cut nine meals into stickers with their names, avoiding the price tags.
 - **Layout:** one big play/stop button on the counter, a "برنامج اليوم" strip, and the table-like shape in the skyline removed. A positioning bug (stickers had both `relative` and `absolute`) was found in the browser and fixed before release.
+
+### 15. Real branches, daypart previews, real-song folders, and tests from several places
+> "بدي تعمل المعلومات اشياء حقيقية … كيف بدي اجرب كل فترة واسمع شو فيها؟ بدي اغاني حقيقية. اعمل تيست للتزامن باكثر من مكان. تيست للدروب اند دراغ بالادمن"
+
+- **Real data:** the developer supplied the three branches (address, hours, rating, what each is known for). They replaced the invented cities on every page and are seeded into the database. The dayparts now start at the earliest real opening (10:00).
+- **Hearing each daypart:** a preview button on every daypart plays its songs on the device only, labelled as not being the broadcast.
+- **Real songs:** the AI again did not download copyrighted songs. It added a folder per daypart (`src/GhmaasBaladi.Api/seed-music/dayparts/`): songs the restaurant supplies there go on air by themselves, and the README warns that the repository is public.
+- **Sync from several places:** `tools/sync-check` simulates a branch player. Run at the same moment from Amman and from three GitHub machines, all four named the same song and the same millisecond for five shared instants, after correcting clock errors of up to 5.1 s (the developer's PC). See the README table.
+- **Drag and drop:** component tests drag a song in the playlist editor, check the new order on screen and the order sent to the server, and check that a read-only viewer cannot drag. The first run caught a test that was reading the previous test's page (missing cleanup), not a bug in the console.
+
