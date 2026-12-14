@@ -1,3 +1,4 @@
+using GhmaasBaladi.Application.Programming;
 using GhmaasBaladi.Api.Http;
 using GhmaasBaladi.Application.Broadcasting;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +11,7 @@ namespace GhmaasBaladi.Api.Controllers;
 [Route("api/v1/stations/{slug}")]
 [AllowAnonymous]
 [EnableRateLimiting(Policies.PublicRateLimit)]
-public sealed class StationsController(BroadcastService broadcast) : ApiControllerBase
+public sealed class StationsController(BroadcastService broadcast, ProgrammingService programming) : ApiControllerBase
 {
     /// <summary>The current track, its offset and the next ~2 hours of segments, with absolute start times.</summary>
     [HttpGet("now")]
@@ -26,6 +27,12 @@ public sealed class StationsController(BroadcastService broadcast) : ApiControll
     [ProducesResponseType<StationSummaryDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Summary(string slug, CancellationToken cancellationToken) =>
         (await broadcast.GetSummaryAsync(slug, cancellationToken)).ToHttp(this);
+
+    /// <summary>The day's dayparts (Fairuz in the morning, hjeeni in the evening, …) and which one is on now.</summary>
+    [HttpGet("programming")]
+    [ProducesResponseType<ProgrammingDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Programming(string slug, CancellationToken cancellationToken) =>
+        (await programming.GetAsync(slug, cancellationToken)).ToHttp(this);
 }
 
 /// <summary>Control of the broadcast: anyone with the console link can read, only the admin can change it.</summary>

@@ -1,11 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { api } from '../../shared/api'
 import { Link, useSearchParams } from 'react-router'
 import { BrandLogo } from '../../shared/BrandLogo'
 import { formatAmmanTime, formatDuration } from '../../shared/format'
 import { VintageRadio, type Lamp } from '../../shared/VintageRadio'
 import { SyncPlayer, type PlayerState } from './engine/SyncPlayer'
 import { AmmanNight, Moon, StringLights } from './scene/Backdrop'
-import { CanArt, FriesArt, KebabArt, SajArt, SauceArt, WrapArt } from './scene/MenuArt'
+import { CanArt, FriesArt, SajArt, SauceArt } from './scene/MenuArt'
+import { MenuBoard, Sticker } from './scene/MenuStickers'
 import { HeldTray, HeldWrap, Nashmi } from './scene/Nashmi'
 
 const BRANCH_KEY = 'ghmaas.branch'
@@ -34,8 +36,6 @@ const SAYINGS = [
   'الله يعطيكم العافية',
 ]
 
-/** From the Ghmaas menu. */
-const ON_THE_SAJ = ['لف غماس دجاج', 'لف غماس لحم', 'كباب لحم', 'شيش طاووق', 'معلاق', 'كباب بالباذنجان', 'صواني']
 
 /** Titles may be bilingual ("درب البترا · The Petra Road"): Arabic first, English second. */
 const splitTitle = (title: string) => {
@@ -62,6 +62,39 @@ function useSaying(active: boolean) {
   return index
 }
 
+interface Daypart {
+  name: string
+  description: string
+  start: string
+  end: string
+  isCurrent: boolean
+}
+
+interface Programming {
+  enabled: boolean
+  currentIndex: number
+  slots: Daypart[]
+}
+
+/** The day's dayparts (Fairuz in the morning … rayeq at night), refreshed every minute. */
+function useProgramming() {
+  const [programming, setProgramming] = useState<Programming | null>(null)
+  useEffect(() => {
+    let alive = true
+    const load = () =>
+      void api<Programming>('/api/v1/stations/main/programming')
+        .then((p) => alive && setProgramming(p))
+        .catch(() => undefined)
+    load()
+    const id = window.setInterval(load, 60_000)
+    return () => {
+      alive = false
+      window.clearInterval(id)
+    }
+  }, [])
+  return programming
+}
+
 /** The branch player: one tap to start, then it follows the central broadcast on its own all day. */
 export function LivePage() {
   const [params] = useSearchParams()
@@ -73,6 +106,8 @@ export function LivePage() {
   const state = useSyncExternalStore(player.subscribe, player.getState)
   const [details, setDetails] = useState(false)
   const clock = useAmmanClock()
+  const programming = useProgramming()
+  const daypart = programming?.slots[programming.currentIndex]
 
   useEffect(() => () => void player.stop(), [player])
 
@@ -122,8 +157,7 @@ export function LivePage() {
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-end px-4 pt-16 sm:px-6 lg:grid-cols-[1fr_minmax(0,30rem)_1fr] lg:gap-6 lg:pt-20">
           {/* Right side in RTL: the nashmi with the wrap, floating wrap and kebab */}
           <div className="relative hidden h-full min-h-[22rem] lg:block">
-            <WrapArt className="animate-float absolute right-[18%] top-4 w-20 drop-shadow-[0_10px_14px_rgb(0_0_0/0.4)]" />
-            <KebabArt className="animate-float absolute left-[8%] top-24 w-28 [animation-delay:-2s]" />
+            <Sticker file="kofta-tomato" size="sm" tilt={5} className="animate-float absolute left-[4%] top-6 [animation-delay:-2s]" />
             <Bubble text={SAYINGS[saying] ?? ''} show={playing && saying % 2 === 0} side="right" />
             <Nashmi look="beard" holding={<HeldWrap />} className="absolute bottom-0 right-[12%] w-40 xl:w-44" />
           </div>
@@ -145,7 +179,7 @@ export function LivePage() {
 
           {/* Left side in RTL: the nashmi with the tray, the saj and fries */}
           <div className="relative hidden h-full min-h-[22rem] lg:block">
-            <FriesArt className="animate-float absolute left-[20%] top-2 w-20 [animation-delay:-1s]" />
+            <Sticker file="mixed-grill" size="sm" tilt={-5} className="animate-float absolute right-[4%] top-6 [animation-delay:-1s]" />
             <Bubble text={SAYINGS[saying] ?? ''} show={playing && saying % 2 === 1} side="left" />
             <Nashmi look="moustache" holding={<HeldTray />} offset={0.15} className="absolute bottom-0 left-[10%] w-40 xl:w-44" />
             <SajArt className="absolute -bottom-1 right-[2%] w-36" />
@@ -168,23 +202,24 @@ export function LivePage() {
           <div className="band-sadu" aria-hidden />
           <div className="relative bg-[linear-gradient(#6b4a2f,#4a3020)] shadow-[0_-6px_20px_rgb(0_0_0/0.35)]">
             <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_120px,rgb(0_0_0/0.12)_120px_122px)]" aria-hidden />
-            <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-3 px-4 py-5 text-center sm:flex-row sm:justify-between sm:px-6">
-              {idle ? (
-                <button
-                  type="button"
-                  onClick={toggle}
-                  className="order-2 rounded-full bg-shemagh-red px-10 py-3.5 font-display text-2xl text-paper shadow-[0_6px_0_var(--color-radio-red),0_0_40px_-6px_var(--color-shemagh-red)] transition hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-sadu active:translate-y-1 active:shadow-[0_2px_0_var(--color-radio-red)] motion-reduce:transition-none sm:order-none"
-                >
-                  شغّل الراديو
-                </button>
-              ) : (
-                <p className="font-display text-xl text-paper/90">{playing ? 'الراديو شغّال، والكل على نفس النغمة' : (MESSAGES[state.phase] ?? '')}</p>
-              )}
-              <p className="text-sm text-paper/70">{idle ? 'كبسة وحدة الصبح، والراديو بيمشي مع البث لآخر الدوام.' : 'غماس بلدي، صواني وكباب'}</p>
+            <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-5 text-center sm:flex-row sm:justify-between sm:px-6 sm:text-start">
+              <div>
+                <p className="font-display text-xl text-paper">
+                  {idle ? 'كبسة وحدة الصبح، والراديو بيمشي لحاله' : playing ? 'الراديو شغّال، والكل على نفس النغمة' : (MESSAGES[state.phase] ?? '')}
+                </p>
+                {daypart && (
+                  <p className="mt-1 text-sm text-paper/70">
+                    الفقرة هلأ: <span className="font-display text-sadu">{daypart.name}</span>
+                  </p>
+                )}
+              </div>
+              <PowerButton on={!idle} onClick={toggle} />
             </div>
           </div>
         </div>
       </section>
+
+      {programming && programming.slots.length > 0 && <DayProgram slots={programming.slots} />}
 
       {/* Details under the counter */}
       <section className="relative flex-1 bg-coffee">
@@ -205,16 +240,6 @@ export function LivePage() {
                 <p className="mt-1 text-paper/55">بتطلع هون أول ما يشتغل الراديو</p>
               </div>
             )}
-            <div className="border-t border-dashed border-paper/15 pt-4">
-              <h3 className="text-sm text-sadu">على الصاج اليوم</h3>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {ON_THE_SAJ.map((item) => (
-                  <li key={item} className="rounded-full bg-shemagh-red/15 px-3 py-1 text-xs text-paper/85 ring-1 ring-shemagh-red/30">
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
           </article>
 
           <article className="space-y-4 rounded-3xl border border-paper/10 bg-coffee-light p-5">
@@ -228,15 +253,14 @@ export function LivePage() {
                 <button type="button" onClick={() => setDetails((d) => !d)} className="text-sadu underline decoration-sadu/40 underline-offset-4 hover:decoration-sadu">
                   {details ? 'إخفاء تفاصيل المزامنة' : 'تفاصيل المزامنة'}
                 </button>
-                <button type="button" onClick={toggle} className="text-paper/55 hover:text-paper">
-                  إيقاف على هذا الجهاز
-                </button>
               </div>
             )}
             {details && !idle && <SyncDetails state={state} />}
           </article>
         </div>
       </section>
+
+      <MenuBoard />
 
       {/* Sayings ribbon */}
       <div className="relative overflow-hidden bg-shemagh-red py-2.5" aria-hidden>
@@ -252,6 +276,68 @@ export function LivePage() {
       </div>
       <div className="flag-stripe" aria-hidden />
     </main>
+  )
+}
+
+/** The one big switch: red "شغّل الراديو" when off, a cream "إيقاف الراديو" with a stop square when on. */
+function PowerButton({ on, onClick }: { on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`group flex min-w-[15rem] items-center justify-center gap-3 rounded-full px-8 py-3.5 font-display text-2xl transition hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-sadu active:translate-y-1 motion-reduce:transition-none ${
+        on
+          ? 'bg-paper text-radio-red shadow-[0_6px_0_#c9b796] active:shadow-[0_2px_0_#c9b796]'
+          : 'bg-shemagh-red text-paper shadow-[0_6px_0_var(--color-radio-red),0_0_40px_-6px_var(--color-shemagh-red)] active:shadow-[0_2px_0_var(--color-radio-red)]'
+      }`}
+    >
+      <span className={`grid size-9 place-items-center rounded-full ${on ? 'bg-shemagh-red' : 'bg-paper'}`} aria-hidden>
+        {on ? <span className="size-3 rounded-[3px] bg-paper" /> : <span className="ms-0.5 size-0 border-y-[7px] border-s-[11px] border-y-transparent border-s-shemagh-red" />}
+      </span>
+      {on ? 'إيقاف الراديو' : 'شغّل الراديو'}
+    </button>
+  )
+}
+
+/** Today's dayparts as a strip of radio-program cards, with the one on air lit up. */
+function DayProgram({ slots }: { slots: Daypart[] }) {
+  return (
+    <section className="relative bg-coffee-light" aria-labelledby="day-program">
+      <div className="bg-shemagh-cream absolute inset-0 opacity-[0.03]" aria-hidden />
+      <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        <h2 id="day-program" className="font-display text-2xl text-paper">
+          برنامج اليوم
+        </h2>
+        <p className="text-sm text-paper/60">نفس البرنامج بكل الفروع، وبيتبدّل لحاله مع آخر أغنية بكل فقرة.</p>
+        <ol className="mt-4 grid grid-flow-col auto-cols-[minmax(11rem,1fr)] gap-3 overflow-x-auto pb-2">
+          {slots.map((slot) => (
+            <li
+              key={slot.name}
+              aria-current={slot.isCurrent ? 'true' : undefined}
+              className={`relative overflow-hidden rounded-2xl p-4 ${slot.isCurrent ? 'bg-shemagh-red text-paper shadow-[0_5px_0_var(--color-radio-red)]' : 'border border-paper/10 bg-coffee text-paper/80'}`}
+            >
+              {slot.isCurrent && <div className="bg-shemagh-cream absolute inset-0 opacity-[0.08]" aria-hidden />}
+              <div className="relative">
+                <p className="flex items-center justify-between gap-2 text-xs tabular-nums" dir="ltr">
+                  <span>
+                    {slot.start} – {slot.end}
+                  </span>
+                  {slot.isCurrent && (
+                    <span className="flex items-center gap-1.5 rounded-full bg-paper/20 px-2 py-0.5" dir="rtl">
+                      <span className="size-1.5 rounded-full bg-paper motion-safe:animate-pulse" aria-hidden />
+                      على الهوا
+                    </span>
+                  )}
+                </p>
+                <p className={`mt-2 font-display text-xl ${slot.isCurrent ? '' : 'text-paper'}`}>{slot.name}</p>
+                <p className={`mt-1 text-xs ${slot.isCurrent ? 'text-paper/85' : 'text-paper/55'}`}>{slot.description}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   )
 }
 

@@ -51,6 +51,20 @@ public sealed class BroadcastApiTests(ApiFactory factory) : IClassFixture<ApiFac
     }
 
     [Fact]
+    public async Task The_day_programming_is_public()
+    {
+        RequireDatabase();
+        using var client = await factory.CreateClientAsync();
+
+        using var response = await client.GetAsync("/api/v1/stations/main/programming", Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+        json.RootElement.GetProperty("slots").GetArrayLength().ShouldBe(5);
+        json.RootElement.GetProperty("currentIndex").GetInt32().ShouldBeInRange(0, 4);
+    }
+
+    [Fact]
     public async Task Admin_routes_need_a_sign_in_and_the_right_role()
     {
         RequireDatabase();

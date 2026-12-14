@@ -3,6 +3,8 @@ using GhmaasBaladi.Infrastructure.Audio;
 using GhmaasBaladi.Infrastructure.Identity;
 using GhmaasBaladi.Infrastructure.Persistence;
 using GhmaasBaladi.Infrastructure.Persistence.Repositories;
+using GhmaasBaladi.Application.Programming;
+using GhmaasBaladi.Infrastructure.Programming;
 using GhmaasBaladi.Infrastructure.Seeding;
 using GhmaasBaladi.Infrastructure.Storage;
 using Microsoft.AspNetCore.Identity;
@@ -47,6 +49,8 @@ public static class DependencyInjection
 
         services.Configure<DatabaseOptions>(configuration.GetSection(DatabaseOptions.SectionName));
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
+        services.Configure<ProgrammingOptions>(o => o.Enabled = configuration.GetValue($"{ProgrammingOptions.SectionName}:Enabled", true));
+        services.AddHostedService<DaypartScheduler>();
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
         services.AddScoped<DatabaseInitializer>();
 
@@ -76,6 +80,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IAudioMetadataReader, AudioMetadataReader>();
         services.AddScoped<ISeedContributor, SeedLibraryContributor>();
+        services.AddScoped<ISeedContributor, DaypartPlaylistsContributor>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<AppDbContext>("database", tags: ["ready"])

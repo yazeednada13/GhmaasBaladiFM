@@ -30,12 +30,6 @@ export function AmmanNight({ className = '' }: { className?: string }) {
           {h.lit[1] && <rect x={h.x + h.w - 8} y={h.y + 5} width="4" height="4" fill={WINDOW} opacity=".55" />}
         </g>
       ))}
-      {/* The Citadel columns on the far hill */}
-      <g fill="#4a382b">
-        <rect x="868" y="96" width="62" height="7" />
-        <rect x="874" y="103" width="11" height="60" />
-        <rect x="912" y="103" width="11" height="60" />
-      </g>
       {/* Near hill */}
       <path d={`M0 300 ${Array.from({ length: 61 }, (_, i) => `L${i * 20} ${near(i * 20)}`).join(' ')} L1200 300Z`} fill="#221913" />
       {nearHouses.map((h) => (

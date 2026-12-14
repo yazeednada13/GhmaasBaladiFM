@@ -3,6 +3,7 @@ using GhmaasBaladi.Application.Branches;
 using GhmaasBaladi.Application.Broadcasting;
 using GhmaasBaladi.Application.Monitoring;
 using GhmaasBaladi.Application.Playlists;
+using GhmaasBaladi.Application.Programming;
 using GhmaasBaladi.Application.Tracks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<TrackUploadService>();
         services.AddScoped<PlaylistService>();
         services.AddScoped<BranchService>();
+        services.AddScoped<ProgrammingService>();
         services.AddSingleton<LiveMonitor>();
 
         return services;

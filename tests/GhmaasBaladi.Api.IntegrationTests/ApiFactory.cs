@@ -31,6 +31,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Seed:Opens", "00:00");
         builder.UseSetting("Seed:Closes", "00:00"); // open around the clock, so tests do not depend on the time of day
         builder.UseSetting("Storage:Local:RootPath", _mediaRoot);
+        builder.UseSetting("Programming:Enabled", "false"); // tests control the broadcast themselves
     }
 
     /// <summary>A client that sends the CSRF header, optionally signed in.</summary>
