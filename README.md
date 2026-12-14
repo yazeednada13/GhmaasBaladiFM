@@ -9,6 +9,7 @@ A centrally controlled online radio for the Ghmaas Baladi restaurant branches: *
 
 | Page | What to do |
 |---|---|
+| `/` | The home page: the station's story, the Jordan map of branches and how the sync works. |
 | `/live` | The branch player. Open it on **two or more devices**, tap **شغّل الراديو** on each: they play the same song at the same position. "تفاصيل المزامنة" shows each device's measured drift in milliseconds. |
 | `/live?branch=AMM-01` | The same player, registered as a specific branch (links are listed in the admin console). |
 | `/admin` | The control room. Opens **read-only without any login**, so it can be shared as a plain link; changes require the admin sign-in. |
@@ -24,7 +25,7 @@ The free instance sleeps after 15 minutes without traffic, so the first request 
 ## How it works (summary)
 - **One authoritative broadcast timeline** per station, computed by the ASP.NET Core API.
 - Every branch device opens the same link. It synchronizes its clock with the server, plays the current track at the exact offset, and corrects drift continuously.
-- Audio is served from **Cloudflare R2** (zero egress); the API only serves small JSON and a SignalR channel for live changes.
+- Audio files are served as static files (from **Cloudflare R2** once it is configured, zero egress); the API itself only serves small JSON and a SignalR channel for live changes.
 - Admins upload tracks, order playlists, publish to air, skip, pause and set operating hours. Changes reach all branches automatically.
 
 Details: [`docs/architecture.md`](docs/architecture.md) · decisions: [`docs/decisions`](docs/decisions)
@@ -34,9 +35,9 @@ Details: [`docs/architecture.md`](docs/architecture.md) · decisions: [`docs/dec
 |---|---|
 | Backend | ASP.NET Core 10 (LTS), EF Core 10, Clean Architecture, SignalR |
 | Database | PostgreSQL (Neon) |
-| Storage | Cloudflare R2 (S3-compatible) |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, SignalR client |
-| Hosting | Render (Docker), cron-job.org keep-alive |
+| Storage | Instance disk for the bundled music; Cloudflare R2 (S3-compatible) supported for uploads |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, SignalR client, hand-drawn SVG art, self-hosted fonts (Marhey, IBM Plex Sans Arabic) |
+| Hosting | Render (Docker), GitHub Actions keep-alive ping |
 | CI | GitHub Actions |
 
 ## Repository layout
@@ -44,6 +45,7 @@ Details: [`docs/architecture.md`](docs/architecture.md) · decisions: [`docs/dec
 src/        .NET solution (Domain, Application, Infrastructure, Api)
 tests/      .NET test projects
 web/        React frontend (built into the API's wwwroot in the Docker image)
+            web/public/brand: the official Ghmaas Baladi logo
 tools/      Music generator for the bundled CC0 library
 docs/       Architecture, operations guide, challenges, AI usage, decisions (ADRs)
 ```
@@ -81,10 +83,19 @@ cd web && npm test
 | Challenges and solutions | [`docs/challenges.md`](docs/challenges.md) |
 | AI tools, prompts and steps | [`docs/ai-usage.md`](docs/ai-usage.md) |
 
+## Design
+The identity is built from the restaurant and from Jordan, all drawn as code (SVG and CSS), with no stock images:
+- **The official Ghmaas Baladi logo**, used as supplied (`web/public/brand/ghmaas-logo.jpg`).
+- **Palette** from the shemagh and the flag: shemagh red `#C8102E`, paper `#F3E9D7`, coffee `#1E1611`, sadu gold `#C68B2C`, flag green for "in sync".
+- **Type:** Marhey (a brush display face, the closest free match to the hand lettering on the Ghmaas menu) and IBM Plex Sans Arabic for text. Both are self-hosted.
+- **Home page:** a vintage radio that tunes across Jordanian cities until it locks on غماس بلدي FM, a map of Jordan with threads to the branches, two phones showing the shared playhead, and a footer of landmarks (Petra, the Citadel, Jerash, Wadi Rum, Aqaba).
+- **Radio page (`/live`):** a night over Amman (lit houses, the Citadel, festival lights, the moon) and a restaurant counter with a sadu runner. Two original 2D nashama in red shemagh, agal and black thobe dance only while music plays and speak Jordanian sayings. Food from the menu (wrap, fries, garlic sauce, saj, kebab) is animated on the counter.
+- **Motion** is CSS only, transform and opacity, and is switched off for `prefers-reduced-motion`.
+
 ## Music
 The bundled library is six original instrumental pieces in Arabic maqamat, synthesized by [`tools/music/generate.mjs`](tools/music/generate.mjs) and released under CC0, so it can be broadcast without any licensing risk. Uploaded tracks must record their license source.
 
 ## Known limitations (free tier)
-- Render free sleeps when idle; a keep-alive ping every 10 minutes avoids cold starts.
+- Render free sleeps when idle; a GitHub Actions workflow (`keep-alive.yml`) pings `/health/live` every 10 minutes to avoid cold starts. GitHub can delay scheduled runs, so an occasional cold start is still possible.
 - Until Cloudflare R2 is configured, audio is stored on the instance's disk and served by the API. The bundled music is restored automatically after a restart, but uploaded tracks are not, so configure R2 before uploading.
 - Sync is a synchronized timeline, not an Icecast stream; see [ADR-001](docs/decisions/ADR-001-broadcast-delivery.md) for the production path.

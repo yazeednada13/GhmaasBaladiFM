@@ -11,9 +11,11 @@ Branch devices / evaluators ──HTTPS──► Render web service (Docker, Fra
                                               ▼                            ▼
                                         Neon PostgreSQL              Cloudflare R2 bucket
 Players fetch audio directly from R2 ◄───────────────────────────────────┘
-cron-job.org ─ every 10 min ─► /health/live
+GitHub Actions (keep-alive.yml) ─ every 10 min ─► /health/live
 GitHub push ─► Actions CI ─► Render auto-deploy (after checks pass)
 ```
+
+**Current state of the demo:** R2 is supported but not configured yet, so audio is stored on the Render instance and served by the API as static files. The bundled music is restored at every start; uploaded tracks need R2 to survive a restart. Keep-alive runs from GitHub Actions instead of cron-job.org, so no extra account is needed.
 
 ## How branches stay in sync
 1. The API holds one published **broadcast program** (an ordered snapshot of tracks with durations) anchored at a UTC instant.
@@ -70,3 +72,9 @@ A player does not ask "what is playing?" once; it receives a list of `(track, st
 | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Public / signed in |
 | `GET /tracks`, `/playlists`, `/branches`, `/dashboard/live`, `/dashboard/audit`, `/stations/main/broadcast/{history,hours}` | Admin, Viewer |
 | `POST /tracks` (upload), `PUT/DELETE` on playlists and branches, `PUT /playlists/{id}/items`, `POST /stations/main/broadcast/{publish,skip,pause,resume}`, `PUT …/hours` | Admin |
+
+## Frontend
+- **Routes:** `/` home page, `/live` branch player, `/admin` control room. `/live` and `/admin` are code-split and load on demand.
+- **Sync engine** (`features/player/engine`) is plain TypeScript with no React; the page only renders its state, so the visual design can change without touching the sync logic.
+- **Scene art** (`features/player/scene`, `shared/art.tsx`, `shared/VintageRadio.tsx`) is SVG drawn in code. Characters are built from separate parts (head, arms, body) animated with CSS keyframes, and the dance runs only while the player is in the `playing` phase (`data-playing` on the stage).
+- **Fonts and assets** are served as files from the same origin, so the CSP can stay strict (`font-src 'self'`, no inline data URLs).

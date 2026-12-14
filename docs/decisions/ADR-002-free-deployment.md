@@ -27,3 +27,7 @@ Rejected: Render Postgres (expires after 30 days), Supabase (pauses after ~7 day
 - One URL, one deploy, same-origin cookie auth, no CORS (except the R2 bucket, for the Web Audio analyser).
 - EF Core migrations run at startup behind `Database:RunMigrationsOnStartup`. This is safe with a single instance; a production setup would run a migration bundle as a separate step.
 - If the pinger misses, the first request can take about a minute. The player shows a branded "waking up" state, and music that is already playing continues.
+
+## Update after deployment
+- Keep-alive moved from cron-job.org to a scheduled GitHub Actions workflow (`.github/workflows/keep-alive.yml`): same 10-minute ping, no extra account.
+- R2 is not configured yet: the bundled music is served from the instance disk, which is enough for the assessment. Configure R2 before relying on uploads.

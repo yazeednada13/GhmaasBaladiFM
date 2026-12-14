@@ -58,4 +58,33 @@ Result: Cloudflare R2 storage (S3 API, chosen automatically when its settings ar
 ### 9. Phases 4–5 and 7: player, admin console, hardening
 > "Do not perform in-depth testing that consumes too much time … ensure the front end remains exactly as it is … and complete the remaining phases."
 
-Result: the synchronized player engine and `/live` page, the admin console, security headers (CSP and others), no public source maps, and the operations guide, challenges and README. Following the developer's instruction, the landing page was kept unchanged (only a link to the player was added), new pages reuse its colours and type, and the Phase 6 creative redesign was dropped. Verification was limited to lint, type checks, unit tests and CI's PostgreSQL integration tests.
+Result: the synchronized player engine and `/live` page, the admin console, security headers (CSP and others), no public source maps, and the operations guide, challenges and README. Following the developer's instruction at that point, the landing page was kept unchanged and the Phase 6 creative redesign was deferred (it was done later, see steps 12–13). Verification was limited to lint, type checks, unit tests and CI's PostgreSQL integration tests.
+
+### 10. Production fixes after the first real test
+> "Done, check it" · "Saved, check again"
+
+The developer entered the database connection string and admin credentials in Render themselves; the AI never saw or typed them. The AI then tested the live site in a browser and found two production bugs that the tests had missed: audio files returned 404 (middleware order) and the read-only console could not load history and hours (combined authorization policies). Both were fixed with a regression test each ([challenges](challenges.md) 13–14).
+
+### 11. Prioritising what was skipped
+> "اعطيني الاشياء الي عملت عليها سكيب ورتبلي اياها حسب الاولوية" (list what you skipped, by priority)
+
+The AI listed 14 skipped items by priority. The developer chose: 24-hour opening for the review period, landing copy, a keep-alive ping (GitHub Actions, no new accounts), a two-device check, fonts matching the Ghmaas menu lettering, the Jordanian identity, and drag-and-drop ordering plus track editing in the console. The AI declined to upload commercial Jordanian songs because of copyright and explained the legal options. It verified the core sync behaviour live: stopping a device and rejoining 20 s later jumps to the broadcast position, not to where it stopped.
+
+### 12. First creative redesign
+> "اعتبر نفسك خبير UI/UX وخبير فرونت ايند … اجعلها اكثر جمالية وموشن اكثر … تراث وهوية اردنية وشماغ وعلم" (act as a UI/UX and front-end expert: more beauty, motion, Jordanian heritage, shemagh and flag)
+
+Using the front-end design skill, the AI rebuilt the home page and the player around a vintage radio: tuning across Jordanian cities, a map of the branches, the shared-playhead phones, landmark art, the shemagh and sadu patterns, the flag and Marhey brush lettering. Checked on desktop and a 375 px phone viewport; CI caught a test-environment issue (`matchMedia` missing in jsdom) that was then guarded.
+
+### 13. The radio counter scene, the official logo and the characters
+> "صمملي صفحة الراديو بشكل اجمل واحترافي … الشماغ مش زابط … حط شعار غماس الاصلي … شخصيات الي بعلموا اعلانات غماس بلدي 2D … اشياء من المنيو كسنيكرات متحركة" (a better radio page, a correct shemagh, the original logo, 2D characters like the ones in the Ghmaas ads, animated items from the menu)
+
+- **Logo:** the AI would not redraw the logo from memory and asked for the original file; the developer added it and it is used unchanged.
+- **Characters:** two original 2D nashama (not copies of the ad actors) in red shemagh, agal and thobe, built from separate SVG parts so they dance on the beat only while music plays, with Jordanian sayings in speech bubbles.
+- **Menu art:** wrap, fries, garlic sauce, a can, the saj with steam and fire, and kebab, all drawn in code.
+- **Shemagh:** the pattern was redrawn as the real diamond net.
+- **Verification:** checked in the browser on desktop and phone sizes while music played. Two layout bugs were found and fixed before release: the characters were hidden behind the counter, and they lost their shemagh on phones ([challenges](challenges.md) 18). The deployed bundle and the logo were then confirmed on the live site.
+
+## What was not verified
+- A test with two physical phones side by side (the sync was verified with browsers and server measurements).
+- Drag-and-drop ordering and track editing while signed in as admin.
+- The pages on real phones (only phone-sized browser viewports) and with reduced motion turned on.
