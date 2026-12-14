@@ -21,6 +21,7 @@
 - **Skip** switches every branch to the next song immediately. **Pause / resume** stops and restarts the broadcast from the same point.
 - **Edit a track** (المكتبة → تعديل): title, artist and license details.
 - **Opening hours**: set per day, in Amman time. A closing time after midnight is allowed. While `Seed__AlwaysOpen` is `true` (the default, so reviewers can test at any hour) the station is reset to 24/7 at every start; set it to `false` to keep real hours.
+- **Today's program (dayparts):** the day is split into فيروزيات الصبح 08:00, نغمات 10:00, أغاني هادية 13:00, هجيني وجوبي 17:00 and رايق 21:00 (Amman time). Each daypart plays its own playlist, named `برنامج اليوم · <daypart>`. To change what a daypart plays, edit that playlist; the switch happens by itself at the start of each daypart, at the end of the current song. A manual publish holds until the next daypart. Set `Programming__Enabled=false` to switch the dayparts off.
 - **Live monitor** (المراقبة الحية): connected devices, their drift, and which branches are online. **Audit log** (السجل): who changed what.
 - Access: anyone with the `/admin` link can **view** the console (handy for reviewers, no account needed); only a signed-in **Admin** can change anything. Visitors see "admin" instead of account emails in the audit log.
 

@@ -88,3 +88,11 @@ Using the front-end design skill, the AI rebuilt the home page and the player ar
 - A test with two physical phones side by side (the sync was verified with browsers and server measurements).
 - Drag-and-drop ordering and track editing while signed in as admin.
 - The pages on real phones (only phone-sized browser viewports) and with reduced motion turned on.
+
+### 14. Dayparts, menu stickers and a clear stop button
+> "المشروع الكبير اصلا فيه تقسيم للوقت: اول ساعتين فيروز، بعدها نغمات، بعدها اغاني هادية، بعدها هجيني وجوبي، وبعدها بنرجع رايق … كبسة التوقيف صغيرة وتحت … خذ من المنيوم صور الاكل وحلهم لستيكرات" (the real product splits the day into dayparts; the stop button is small; turn the menu photos into stickers)
+
+- **Dayparts:** five dayparts in Amman time, each with its own playlist, and a background scheduler that publishes the right playlist when a daypart starts. The switch waits for the current song to end, so every branch changes together. Tested with unit tests (including the daypart that crosses midnight) and an API test. Checked on the live site: at 05:25 Amman time the scheduler put "رايق" on air and the next song came from that playlist.
+- **Songs:** the AI did not download commercial songs (Fairuz and others are copyrighted). Each daypart plays the bundled original music until licensed songs are added to its playlist, with no code change.
+- **Stickers:** the developer chose to take the meal photos from the restaurant's own Instagram menu highlight. The AI opened it in the browser with the developer's session, downloaded the four menu images, and cut nine meals into stickers with their names, avoiding the price tags.
+- **Layout:** one big play/stop button on the counter, a "برنامج اليوم" strip, and the table-like shape in the skyline removed. A positioning bug (stickers had both `relative` and `absolute`) was found in the browser and fixed before release.
