@@ -86,6 +86,7 @@ export interface Branch {
   city: string | null
   code: string
   isActive: boolean
+  openingHours: string | null
 }
 
 export interface Listener {

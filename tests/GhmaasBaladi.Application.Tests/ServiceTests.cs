@@ -259,6 +259,17 @@ public sealed class BranchServiceTests
     [Fact]
     public async Task Invalid_codes_are_rejected_with_a_field_error() =>
         (await _service.CreateAsync(new SaveBranchRequest("X", null, "a b"), "admin", Ct)).Error!.Fields!.Keys.ShouldContain("code");
+
+    [Fact]
+    public async Task Opening_hours_are_saved_and_can_be_changed()
+    {
+        var created = (await _service.CreateAsync(new SaveBranchRequest("طبربور", "عمّان", "TAB-01", true, "11 ص – 2 ص"), "admin", Ct)).Value;
+        created.OpeningHours.ShouldBe("11 ص – 2 ص");
+
+        var updated = await _service.UpdateAsync(created.Id, new SaveBranchRequest("طبربور", "عمّان", "TAB-01", true, "11 ص – 3 ص"), "admin", Ct);
+
+        updated.Value.OpeningHours.ShouldBe("11 ص – 3 ص");
+    }
 }
 
 public sealed class LiveMonitorTests

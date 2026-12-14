@@ -69,6 +69,7 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         builder.Property(b => b.Id).ValueGeneratedNever();
         builder.Property(b => b.Name).HasMaxLength(Branch.NameMaxLength);
         builder.Property(b => b.City).HasMaxLength(Branch.CityMaxLength);
+        builder.Property(b => b.OpeningHours).HasMaxLength(Branch.OpeningHoursMaxLength);
         builder.Property(b => b.Code).HasMaxLength(24);
         builder.HasIndex(b => b.Code).IsUnique();
     }

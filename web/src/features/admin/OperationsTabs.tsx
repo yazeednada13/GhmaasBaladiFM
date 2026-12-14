@@ -79,10 +79,11 @@ interface BranchForm {
   name: string
   city: string
   code: string
+  openingHours: string
   isActive: boolean
 }
 
-const EMPTY_FORM: BranchForm = { name: '', city: '', code: '', isActive: true }
+const EMPTY_FORM: BranchForm = { name: '', city: '', code: '', openingHours: '', isActive: true }
 
 export function BranchesTab({ canEdit }: { canEdit: boolean }) {
   const branches = useLoad<Branch[]>('/api/v1/branches')
@@ -93,7 +94,7 @@ export function BranchesTab({ canEdit }: { canEdit: boolean }) {
 
   const save = async (e: { preventDefault: () => void }, id: string | null, values: BranchForm) => {
     e.preventDefault()
-    const json = { ...values, city: values.city || null }
+    const json = { ...values, city: values.city || null, openingHours: values.openingHours || null }
     const ok = await action.run(() =>
       id ? api(`/api/v1/branches/${id}`, { method: 'PUT', json }) : api('/api/v1/branches', { method: 'POST', json }),
     )
@@ -125,7 +126,7 @@ export function BranchesTab({ canEdit }: { canEdit: boolean }) {
             return (
               <li key={b.id} className={`rounded-2xl border p-4 ${b.isActive ? 'border-kofiyeh-cream/10' : 'border-dashed border-kofiyeh-cream/20 opacity-60'}`}>
                 {editing === b.id ? (
-                  <BranchEditor initial={{ name: b.name, city: b.city ?? '', code: b.code, isActive: b.isActive }} busy={action.busy} onCancel={() => setEditing(null)} onSave={(e, values) => void save(e, b.id, values)} />
+                  <BranchEditor initial={{ name: b.name, city: b.city ?? '', code: b.code, openingHours: b.openingHours ?? '', isActive: b.isActive }} busy={action.busy} onCancel={() => setEditing(null)} onSave={(e, values) => void save(e, b.id, values)} />
                 ) : (
                   <>
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -144,16 +145,18 @@ export function BranchesTab({ canEdit }: { canEdit: boolean }) {
                         {!b.isActive && <span className="rounded-full bg-shemagh-red/20 px-2.5 py-1 text-shemagh-red">موقوف</span>}
                       </div>
                     </div>
-                    {info && (
-                      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                        <dt className="text-brass">الدوام</dt>
-                        <dd className="text-kofiyeh-cream/80">{info.hours}</dd>
-                        <dt className="text-brass">التقييم</dt>
-                        <dd className="text-kofiyeh-cream/80">★ {info.rating.toFixed(1)}</dd>
-                        <dt className="text-brass">بيميّزه</dt>
-                        <dd className="text-kofiyeh-cream/80">{info.highlights.join('، ')}</dd>
-                      </dl>
-                    )}
+                    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                      <dt className="text-brass">الدوام</dt>
+                      <dd className={b.openingHours ? 'text-kofiyeh-cream/80' : 'text-kofiyeh-cream/40'}>{b.openingHours ?? 'مش محدد، اكبس تعديل وحطّه'}</dd>
+                      {info && (
+                        <>
+                          <dt className="text-brass">التقييم</dt>
+                          <dd className="text-kofiyeh-cream/80">★ {info.rating.toFixed(1)}</dd>
+                          <dt className="text-brass">بيميّزه</dt>
+                          <dd className="text-kofiyeh-cream/80">{info.highlights.join('، ')}</dd>
+                        </>
+                      )}
+                    </dl>
                     <p dir="ltr" className="mt-3 truncate rounded-lg bg-kofiyeh-cream/5 px-3 py-2 text-xs text-kofiyeh-cream/60">
                       {link}
                     </p>
@@ -198,15 +201,16 @@ interface BranchEditorProps {
 function BranchEditor({ initial, busy, submitLabel = 'حفظ', onSave, onCancel }: BranchEditorProps) {
   const [values, setValues] = useState(initial)
   return (
-    <form onSubmit={(e) => onSave(e, values)} className="grid gap-3 sm:grid-cols-3">
+    <form onSubmit={(e) => onSave(e, values)} className="grid gap-3 sm:grid-cols-2">
       <Field label="اسم الفرع" required maxLength={100} value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} placeholder="طبربور" />
       <Field label="العنوان" maxLength={100} value={values.city} onChange={(e) => setValues({ ...values, city: e.target.value })} placeholder="عمّان · دوار الدبابة" />
       <Field label="الرمز (حروف إنجليزية وأرقام)" required dir="ltr" value={values.code} onChange={(e) => setValues({ ...values, code: e.target.value })} placeholder="TAB-02" />
-      <label className="flex items-center gap-2 text-sm text-kofiyeh-cream/80 sm:col-span-3">
+      <Field label="ساعات الدوام" maxLength={60} value={values.openingHours} onChange={(e) => setValues({ ...values, openingHours: e.target.value })} placeholder="11 ص – 2/3 ص" />
+      <label className="flex items-center gap-2 text-sm text-kofiyeh-cream/80 sm:col-span-2">
         <input type="checkbox" checked={values.isActive} onChange={(e) => setValues({ ...values, isActive: e.target.checked })} />
         الفرع شغّال (فرع موقوف ما بيظهر بالمراقبة)
       </label>
-      <div className="flex gap-2 sm:col-span-3">
+      <div className="flex gap-2 sm:col-span-2">
         <Button type="submit" tone="primary" disabled={busy}>
           {submitLabel}
         </Button>

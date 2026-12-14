@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../../shared/api'
 import { BrandLogo } from '../../shared/BrandLogo'
 import { Landmarks } from '../../shared/art'
-import { BRANCHES } from '../../shared/branches'
+import { useBranches } from '../../shared/branches'
 import type { NowPlaying } from '../../shared/types'
 import { VintageRadio } from '../../shared/VintageRadio'
 
@@ -68,6 +68,7 @@ function useNowPlaying() {
 
 export function HomePage() {
   const reveal = useReveal()
+  const branches = useBranches()
   const now = useNowPlaying()
   const onAir = now?.current?.track.title ?? null
 
@@ -89,7 +90,7 @@ export function HomePage() {
             </p>
           </div>
           <ul ref={reveal} className="mt-12 grid gap-5 md:grid-cols-3">
-            {BRANCHES.map((b) => (
+            {branches.map((b) => (
               <li key={b.code} className="relative overflow-hidden rounded-3xl border border-paper/10 bg-coffee-light p-6">
                 <div className="absolute inset-x-0 top-0 h-1.5 bg-shemagh-red" aria-hidden />
                 <div className="flex items-start justify-between gap-3">

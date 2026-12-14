@@ -179,4 +179,19 @@ public sealed class BranchTests
 
         branch.IsActive.ShouldBeFalse();
     }
+
+    [Fact]
+    public void Opening_hours_are_trimmed_cleared_and_limited()
+    {
+        var branch = Branch.Create("طبربور", "عمّان", "TAB-01").Value;
+
+        branch.SetOpeningHours("  11 ص – 2/3 ص ").IsSuccess.ShouldBeTrue();
+        branch.OpeningHours.ShouldBe("11 ص – 2/3 ص");
+
+        branch.SetOpeningHours(new string('x', Branch.OpeningHoursMaxLength + 1)).Error.ShouldBe(BranchErrors.OpeningHoursTooLong);
+        branch.OpeningHours.ShouldBe("11 ص – 2/3 ص");
+
+        branch.SetOpeningHours(" ").IsSuccess.ShouldBeTrue();
+        branch.OpeningHours.ShouldBeNull();
+    }
 }

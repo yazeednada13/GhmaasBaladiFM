@@ -96,6 +96,11 @@ namespace GhmaasBaladi.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<string>("OpeningHours")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("opening_hours");
+
                     b.HasKey("Id")
                         .HasName("pk_branches");
 

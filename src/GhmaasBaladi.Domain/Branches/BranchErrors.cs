@@ -10,6 +10,9 @@ public static class BranchErrors
     public static readonly Error NameTooLong =
         Error.Validation("branch.name_too_long", $"A branch name can be at most {Branch.NameMaxLength} characters.");
 
+    public static readonly Error OpeningHoursTooLong =
+        Error.Validation("branch.opening_hours_too_long", $"Opening hours can be at most {Branch.OpeningHoursMaxLength} characters.");
+
     public static readonly Error CityTooLong =
         Error.Validation("branch.city_too_long", $"A city name can be at most {Branch.CityMaxLength} characters.");
 

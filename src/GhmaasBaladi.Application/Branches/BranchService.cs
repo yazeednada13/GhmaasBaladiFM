@@ -6,9 +6,9 @@ using GhmaasBaladi.Domain.Common;
 
 namespace GhmaasBaladi.Application.Branches;
 
-public sealed record BranchDto(Guid Id, string Name, string? City, string Code, bool IsActive);
+public sealed record BranchDto(Guid Id, string Name, string? City, string Code, bool IsActive, string? OpeningHours);
 
-public sealed record SaveBranchRequest(string Name, string? City, string Code, bool IsActive = true);
+public sealed record SaveBranchRequest(string Name, string? City, string Code, bool IsActive = true, string? OpeningHours = null);
 
 public sealed class BranchService(
     IBranchRepository branches,
@@ -34,6 +34,11 @@ public sealed class BranchService(
         }
 
         var branch = created.Value;
+        if (branch.SetOpeningHours(request.OpeningHours) is { IsFailure: true } badHours)
+        {
+            return badHours.Error;
+        }
+
         if (await branches.CodeExistsAsync(branch.Code, null, cancellationToken))
         {
             return ApplicationErrors.BranchCodeTaken;
@@ -48,7 +53,7 @@ public sealed class BranchService(
         return await SaveAsync(branch, actor, "branch.create", $"Added branch {branch.Code}.", cancellationToken);
     }
 
-    /// <summary>Updates name, city and active flag. The code is the branch's identity and cannot change.</summary>
+    /// <summary>Updates name, city, opening hours and active flag. The code is the branch's identity and cannot change.</summary>
     public async Task<Result<BranchDto>> UpdateAsync(
         Guid id,
         SaveBranchRequest request,
@@ -70,6 +75,11 @@ public sealed class BranchService(
         if (updated.IsFailure)
         {
             return updated.Error;
+        }
+
+        if (branch.SetOpeningHours(request.OpeningHours) is { IsFailure: true } badHours)
+        {
+            return badHours.Error;
         }
 
         if (request.IsActive)
@@ -117,7 +127,7 @@ public sealed class BranchService(
         return ToDto(branch);
     }
 
-    private static BranchDto ToDto(Branch b) => new(b.Id, b.Name, b.City, b.Code, b.IsActive);
+    private static BranchDto ToDto(Branch b) => new(b.Id, b.Name, b.City, b.Code, b.IsActive, b.OpeningHours);
 }
 
 public sealed class SaveBranchValidator : AbstractValidator<SaveBranchRequest>
@@ -126,6 +136,7 @@ public sealed class SaveBranchValidator : AbstractValidator<SaveBranchRequest>
     {
         RuleFor(r => r.Name).NotEmpty().MaximumLength(Branch.NameMaxLength);
         RuleFor(r => r.City).MaximumLength(Branch.CityMaxLength);
+        RuleFor(r => r.OpeningHours).MaximumLength(Branch.OpeningHoursMaxLength);
         RuleFor(r => r.Code)
             .NotEmpty()
             .Must(code => Branch.NormalizeCode(code) is not null)

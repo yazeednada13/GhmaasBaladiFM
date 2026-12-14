@@ -12,6 +12,7 @@ public sealed partial class Branch : Entity
 {
     public const int NameMaxLength = 100;
     public const int CityMaxLength = 100;
+    public const int OpeningHoursMaxLength = 60;
 
     private Branch(Guid id, string name, string? city, string code)
         : base(id)
@@ -32,6 +33,9 @@ public sealed partial class Branch : Entity
     public string Code { get; private set; }
 
     public bool IsActive { get; private set; }
+
+    /// <summary>Opening hours as the restaurant writes them, e.g. <c>11 ص – 2/3 ص</c>. Shown to people, not used for scheduling.</summary>
+    public string? OpeningHours { get; private set; }
 
     public static Result<Branch> Create(string name, string? city, string code)
     {
@@ -57,6 +61,17 @@ public sealed partial class Branch : Entity
 
         Name = name.Trim();
         City = NormalizeCity(city);
+        return Result.Success();
+    }
+
+    public Result SetOpeningHours(string? hours)
+    {
+        if (hours is not null && hours.Trim().Length > OpeningHoursMaxLength)
+        {
+            return BranchErrors.OpeningHoursTooLong;
+        }
+
+        OpeningHours = string.IsNullOrWhiteSpace(hours) ? null : hours.Trim();
         return Result.Success();
     }
 
