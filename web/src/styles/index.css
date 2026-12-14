@@ -262,6 +262,131 @@ html {
   stroke-dashoffset: 0;
 }
 
+/* ---------- Landing: scrolling carries the broadcast to the branches ----------
+   Scroll-linked pieces read --p (0 → 1) set by scrollMotion.ts; only transform and opacity change. */
+
+/* Hero: the copy drifts and fades slower than the page, the radio settles back. */
+.hero-copy {
+  transform: translateY(calc(var(--p, 0) * 90px));
+  opacity: calc(1 - var(--p, 0) * 0.75);
+}
+.hero-radio {
+  transform: translateY(calc(var(--p, 0) * 36px)) scale(calc(1 - var(--p, 0) * 0.1)) rotate(calc(var(--p, 0) * -4deg));
+  transform-origin: 50% 85%;
+}
+
+/* Branches: the signal line runs from the studio side, and each branch tunes in as it arrives. */
+.tune-in {
+  --k: clamp(0, (var(--p, 0) - 0.25) / 0.65, 1);
+}
+.signal-line {
+  transform: scaleX(var(--k));
+  transform-origin: right;
+  box-shadow: 0 0 12px var(--color-shemagh-red);
+}
+.branch-card {
+  --c: clamp(0, var(--k) * 3.4 - var(--i) * 1.1, 1);
+  opacity: calc(0.25 + 0.75 * var(--c));
+  transform: translateY(calc((1 - var(--c)) * 36px)) scale(calc(0.96 + 0.04 * var(--c)));
+}
+.branch-lamp {
+  opacity: clamp(0, (var(--c) - 0.85) * 7, 1);
+}
+
+/* Sync: the visitor syncs two branches by scrolling. Apart and out of step first, together at the end. */
+.sync-stage {
+  --k: clamp(0, (var(--p, 1) - 0.15) / 0.65, 1);
+  --gap: calc(1 - var(--k));
+}
+.phone-a {
+  transform: translate(calc(var(--gap) * 44px), calc(var(--gap) * -34px)) rotate(calc(-4deg - var(--gap) * 9deg));
+}
+.phone-b {
+  transform: translate(calc(var(--gap) * -44px), calc(var(--gap) * 30px)) rotate(calc(4deg + var(--gap) * 9deg));
+}
+.phone-playhead {
+  width: calc(18% + 50% * var(--p, 1));
+}
+.phone-b .phone-playhead {
+  width: calc(18% + 50% * var(--p, 1) - 14% * var(--gap));
+}
+.phone-status {
+  color: var(--color-flag-green);
+}
+.phone-drifting {
+  display: none;
+}
+.sync-delta {
+  background-color: var(--color-flag-green);
+  transition: background-color 0.4s ease;
+}
+.sync-stage[data-synced='false'] .phone-status {
+  color: var(--color-sadu);
+}
+.sync-stage[data-synced='false'] .phone-synced {
+  display: none;
+}
+.sync-stage[data-synced='false'] .phone-drifting {
+  display: inline;
+}
+.sync-stage[data-synced='false'] .sync-delta {
+  background-color: var(--color-sadu);
+}
+
+/* Three steps: the dashed line draws, and each step lands when the line reaches it. */
+.steps {
+  --k: clamp(0, (var(--p, 0) - 0.2) / 0.7, 1);
+}
+.steps-line {
+  transform: scaleX(var(--k));
+  transform-origin: right;
+}
+.step {
+  --c: clamp(0, var(--k) * 2.6 - var(--i) * 0.9 + 0.2, 1);
+  opacity: calc(0.2 + 0.8 * var(--c));
+  transform: translateY(calc((1 - var(--c)) * 30px));
+}
+.step-diamond {
+  scale: calc(0.5 + 0.5 * var(--c));
+}
+
+/* Call to action: one entrance, then the logo sends out a few signal rings. */
+.cta-logo,
+.cta-title {
+  opacity: 0;
+  transform: translateY(24px) scale(0.92);
+  transition:
+    opacity 0.9s var(--ease-out-soft),
+    transform 0.9s var(--ease-out-soft);
+}
+.cta-title {
+  transition-delay: 0.15s;
+}
+.cta[data-in] .cta-logo,
+.cta[data-in] .cta-title {
+  opacity: 1;
+  transform: none;
+}
+.cta-ring {
+  opacity: 0;
+}
+.cta[data-in] .cta-ring {
+  animation: signal-ring 2.4s ease-out 0.5s 3;
+}
+.cta[data-in] .cta-ring + .cta-ring {
+  animation-delay: 1.7s;
+}
+@keyframes signal-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
 /* Page transitions: the new page is revealed by a diagonal wipe (View Transitions API, where supported). */
 ::view-transition-old(root) {
   animation: 0.35s ease both fade-out;
